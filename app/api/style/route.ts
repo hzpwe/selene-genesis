@@ -1,3 +1,4 @@
+import {closedCycles} from '@/relay/evolution/cycles.mjs';
 import { NextResponse } from 'next/server';
 import { cg, solUsd } from '@/lib/coingecko';
 
@@ -25,7 +26,9 @@ export async function GET(req: Request) {
   for (const t of txs) {
     if (t.transactionError) continue;
     const solD = ((t.accountData || []).find((a: any) => a.account === w)?.nativeBalanceChange || 0) / 1e9;
-    for (const x of t.tokenTransfers || []) {
+    const transfers=(t.tokenTransfers || []).filter((x:any)=>x.mint && x.mint!==WSOL && (x.toUserAccount===w || x.fromUserAccount===w));
+    if(transfers.length!==1 || transfers[0].toUserAccount===transfers[0].fromUserAccount)continue;
+    for (const x of transfers) {
       if (!x.mint || x.mint === WSOL) continue;
       const c = coins.get(x.mint) || { mint: x.mint, buys: [], sells: [] }; coins.set(x.mint, c);
       if (x.toUserAccount === w && solD < 0) c.buys.push({ t: t.timestamp * 1000, sol: -solD, tok: x.tokenAmount });
@@ -34,7 +37,7 @@ export async function GET(req: Request) {
     }
   }
   const usd = await solUsd().catch(() => 0) || 0;
-  const done = [...coins.values()].filter(c => c.buys.length && c.sells.length);
+  const done = [...coins.values()].flatMap(closedCycles);
   const trades = done.map(c => {
     const b0 = c.buys.reduce((a, x) => a.t < x.t ? a : x), spent = c.buys.reduce((a, x) => a + x.sol, 0), got = c.sells.reduce((a, x) => a + x.sol, 0);
     const tokB = c.buys.reduce((a, x) => a + x.tok, 0), entry = spent / Math.max(1e-12, tokB); // SOL per token

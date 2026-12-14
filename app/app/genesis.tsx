@@ -7,6 +7,13 @@ import Forward from './forward';
 type Metrics = { trades: number; return: number; drawdown: number };
 type Pool = { pool: string; name: string; mint: string; venue: string; created: number; bars: number };
 type Run = {
+  lesson?: {
+    threshold: number;
+    evidence: { label: string; mean: number; count: number; losses: number }[];
+    skip?: string;
+    accepted?: boolean;
+    result?: Metrics;
+  };
   quote?: string;
   curves?: Curves;
   assisted?: boolean;
@@ -352,6 +359,40 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
             Validation {pct(run.validation.return)} · {run.rounds} rounds ·{' '}
             {run.prior.observed.length ? 'Wallet prior' : 'Default prior'} · No live execution
           </p>
+          {run.lesson && (
+            <details className="lesson" open>
+              <summary>
+                Learning from losses ·{' '}
+                {run.lesson.accepted
+                  ? 'Tested a new filter'
+                  : run.lesson.skip
+                    ? 'Filter rejected'
+                    : 'Insufficient evidence'}
+              </summary>
+              <p>
+                Training trades grouped by where the signal candle closed within its range. Threshold{' '}
+                {pct(run.lesson.threshold)}. Returns include estimated costs.
+              </p>
+              {run.lesson.evidence.map((g) => (
+                <p key={g.label}>
+                  {g.label} · {g.losses} losses / {g.count} trades · {g.count ? pct(g.mean) : '—'} mean return
+                  per trade
+                </p>
+              ))}
+              {run.lesson.skip && (
+                <p>
+                  Proposed exclusion · {run.lesson.skip}.{' '}
+                  {run.lesson.result
+                    ? 'Separate holdout return ' +
+                      pct(run.lesson.result.return) +
+                      ' over ' +
+                      run.lesson.result.trades +
+                      ' trades.'
+                    : 'Validation did not justify the change. Original rules retained.'}
+                </p>
+              )}
+            </details>
+          )}
           {run.assisted && <p>Four of 32 initial strategies used community averages.</p>}
           {run.memoryGeneration && (
             <p>Forward-tested memory · G{run.memoryGeneration} seeded four strategies.</p>

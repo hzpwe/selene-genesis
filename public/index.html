@@ -375,14 +375,14 @@ main,nav,footer{position:relative;z-index:2}
 <section class="yours" id="yours" aria-label="How Selene makes your trading better">
   <div class="yours-in">
     <h2>Start with your trading history.</h2>
-    <p class="sub">Your wallet is the starting point. Selene reads your own pump.fun trades on Solana, finds what costs you money, and lets you test your ideas in paper mode.</p>
+    <p class="sub">Analyse a public Solana address. Estimates cover supported swaps in the available history. Incomplete positions are excluded.</p>
     <ol>
-      <li><em>1</em><h3>Connect your wallet</h3><p>Sign in with Phantom. She reads your recent swaps: how old the coins were when you entered, at what market cap, how long you held, how big your wins and losses were.</p>
+      <li><em>1</em><h3>Connect your wallet</h3><p>Open Genesis Lab and enter an address. Wallet analysis requires Helius. Pool age and market cap are estimates.</p>
         <div class="tip"><b>Example: your trading, in numbers</b><span>Enters at 1 min 10 s · $12K market cap · holds 6 min · 41% winners</span></div></li>
       <li><em>2</em><h3>See what costs you</h3><p>Review your usual entries and exits. Choose which settings to try in a simulation.</p>
-        <div class="tip"><b>Cut losers at −20%</b><span>Your typical loss is −34%, bigger than your typical win (+20%).</span><i>Apply</i></div></li>
-      <li><em>3</em><h3>Run Genesis Lab</h3><p>Combine wallet style with bounded mutations and compare a candidate with a baseline on unseen market data.</p>
-        <div class="tip sw"><s></s><span><b>Paper exits enabled</b>0.15 SOL a trade · stop −20% · up to 4 positions</span></div></li>
+        <div class="tip"><b>Example · stop at −20%</b><span>Sample loss is −34%, bigger than your typical win (+20%).</span></div></li>
+      <li><em>3</em><h3>Run Genesis Lab</h3><p>With 20+ closed trades, optionally seed exit settings from wallet summaries. Compare the candidate with a fixed rule on held-out candles.</p>
+        <div class="tip sw"><s></s><span><b>Example paper settings</b>0.15 SOL a trade · stop −20% · up to 4 positions</span></div></li>
     </ol>
     <div class="acts"><a class="btn shiny" href="/app"><span class="lbl"><i class="glint"></i>Connect your wallet</span></a></div>
   </div>
@@ -391,31 +391,31 @@ main,nav,footer{position:relative;z-index:2}
 
 <section class="cf" aria-label="She reaches first">
   <video src="s-reach.mp4" poster="s-reach.jpg" muted loop playsinline preload="none"></video>
-  <div class="cf-in rv"><div class="hx-eb">SELENE · AI trader on Solana</div><h2>Follow new<br><em>pools.</em></h2><p class="hx-sub">Track pump.fun launches and migrations to PumpSwap. Open any pair to explore the chart.</p><div style="margin-top:30px"><a class="hx-btn" href="/app">Enter SELENE →</a><a class="hx-btn2" href="#top">Ask her first</a></div></div>
-  <div class="cf-chip" style="right:9%;top:18%"><b data-k="new">—</b>new coins · 20 min</div>
-  <div class="cf-chip" style="right:24%;bottom:16%"><b data-k="mig">—</b>migrations · 20 min</div>
+  <div class="cf-in rv"><div class="hx-eb">SELENE · Solana paper trading</div><h2>Follow new<br><em>pools.</em></h2><p class="hx-sub">Inspect three archived PumpSwap pools in Trading. Switch to the live feed for recent launches when connected.</p><div style="margin-top:30px"><a class="hx-btn" href="/app?preview=1&amp;tab=trade">Enter SELENE →</a><a class="hx-btn2" href="#top">Back to chat</a></div></div>
+  <div class="cf-chip" style="right:9%;top:18%"><b>3</b>practice markets</div>
+  <div class="cf-chip" style="right:24%;bottom:16%"><b>4 min</b>price steps</div>
 </section>
 <section class="hx" style="padding-bottom:30px"><div class="rv"><div class="hx-eb">What she does</div><h2>Scroll through <em>her mind.</em></h2><p class="hx-sub">Each card slides over the last as you scroll.</p></div></section>
 <div class="st">
   <article class="sc"><video src="s-touch.mp4" poster="s-touch.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">01 · Signals</span><h3>Read the market.</h3><p class="hx-sub">Inspect candlesticks, token activity and the reasons behind each assessment.</p></div></article>
   <article class="sc"><video src="s-think.mp4" poster="s-think.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">02 · Your wallet</span><h3>She reads how you trade.</h3><p class="hx-sub">Hold time, entries, win rate, what costs you money. Then advice you accept or decline.</p></div></article>
   <article class="sc"><video src="s-ring.mp4" poster="s-ring.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">03 · Genesis Lab</span><h3>Watch a strategy evolve.</h3><p class="hx-sub">Test 32 strategies across eight rounds on Solana pools. Compare the winner with a fixed baseline.</p></div></article>
-  <article class="sc"><video src="s-float.mp4" poster="s-float.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">04 · Voice</span><h3>Just ask her.</h3><p class="hx-sub">Speak, or paste a token or any wallet. She answers like a trader.</p></div></article>
+  <article class="sc"><video src="s-float.mp4" poster="s-float.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">04 · Voice</span><h3>Just ask her.</h3><p class="hx-sub">Ask in chat. Voice playback depends on your browser and available audio services.</p></div></article>
 </div>
 
 <section class="t3" aria-label="The terminal">
   <canvas class="t3-metal" id="metal" aria-hidden="true"></canvas>
-  <div class="t3-h rv"><div class="hx-eb" style="justify-content:center">The terminal</div><h2>A closer look<br><em>at each trade.</em></h2><p class="hx-sub" style="margin:0 auto">A real Solana memecoin terminal with an AI inside it.</p></div>
+  <div class="t3-h rv"><div class="hx-eb" style="justify-content:center">The terminal</div><h2>A closer look<br><em>at each trade.</em></h2><p class="hx-sub" style="margin:0 auto">Practise on historical prices or use the live feed when connected.</p></div>
   <div class="t3-stage" id="t3">
-    <div class="t3-frame"><img src="term-shot.jpg" alt="SELENE trading terminal: live feed, candles, trade panel and holder map" loading="lazy"><i class="t3-glare"></i></div>
-    <div class="t3-call" style="left:2%;top:22%"><video src="s-reach.mp4" poster="s-reach.jpg" muted loop playsinline preload="none"></video><div><b>Live feed 0–10 min</b><small>Recent Solana pools</small></div></div>
-    <div class="t3-call" style="right:2%;top:14%"><video src="s-touch.mp4" poster="s-touch.jpg" muted loop playsinline preload="none"></video><div><b>Her verdict</b><small>Review available signals</small></div></div>
-    <div class="t3-call" style="left:9%;bottom:4%"><video src="s-think.mp4" poster="s-think.jpg" muted loop playsinline preload="none"></video><div><b>Holder map</b><small>Bundles and linked wallets in red</small></div></div>
+    <div class="t3-frame"><img src="practice.jpg" alt="SELENE paper terminal with historical prices and quick orders" loading="lazy"><i class="t3-glare"></i></div>
+    <div class="t3-call" style="left:2%;top:22%"><video src="s-reach.mp4" poster="s-reach.jpg" muted loop playsinline preload="none"></video><div><b>Archive replay</b><small>Four-minute price steps</small></div></div>
+    <div class="t3-call" style="right:2%;top:14%"><video src="s-touch.mp4" poster="s-touch.jpg" muted loop playsinline preload="none"></video><div><b>Order history</b><small>Review simulated fills</small></div></div>
+    <div class="t3-call" style="left:9%;bottom:4%"><video src="s-think.mp4" poster="s-think.jpg" muted loop playsinline preload="none"></video><div><b>Quick orders</b><small>Buy or sell a fraction</small></div></div>
     <div class="t3-call" style="right:8%;bottom:6%"><video src="s-ring.mp4" poster="s-ring.jpg" muted loop playsinline preload="none"></video><div><b>Genesis Lab</b><small>Test a generation on historical data.</small></div></div>
   </div>
-  <div style="text-align:center;margin-top:30px" class="rv"><a class="hx-btn" href="/app">Open the terminal →</a></div>
+  <div style="text-align:center;margin-top:30px" class="rv"><a class="hx-btn" href="/app?preview=1&amp;tab=trade">Open the terminal →</a></div>
 </section>
-<section class="mqs" aria-label="Live numbers"><canvas id="mqlines" aria-hidden="true"></canvas><div class="mq"><div class="mq-in" id="mq"></div></div></section>
+<section class="mqs" aria-label="Experiment settings"><canvas id="mqlines" aria-hidden="true"></canvas><div class="mq"><div class="mq-in" id="mq"></div></div></section>
 <section class="hx" aria-label="Questions" style="padding-top:40px">
   <div class="rv"><div class="hx-eb">Questions</div><h2 style="margin-bottom:36px">Before you <em>let her in.</em></h2></div>
   <div class="fq rv">
@@ -423,11 +423,11 @@ main,nav,footer{position:relative;z-index:2}
       <details open><summary>Who is SELENE?</summary><p>An AI agent for fresh Solana memecoins. She tracks new pump.fun pools, reads your wallet to learn how you trade, gives advice you can accept or decline, and tests strategies in Genesis Lab.</p></details>
       <details><summary>Is my money safe?</summary><p>Trading is paper for now: real prices, no real money moves. The demo needs no wallet or signature.</p></details>
       <details><summary>Is trading real or paper?</summary><p>Paper. Terminal fills are estimates. Genesis Lab replays Solana pool history. The archive uses a dollar reference. Neither mode spends SOL.</p></details>
-      <details><summary>What does she read from my wallet?</summary><p>Only public on-chain trades: what you bought, at what market cap and coin age, how long you held, where you took profit or cut a loss. She never needs your keys to read.</p></details>
-      <details><summary>Can I stop her any time?</summary><p>Pause automated paper exits in Trading or signed-in daily spot experiments in Genesis Lab. Locked test days will still settle.</p></details>
-      <details><summary>Who built SELENE?</summary><p>An independent builder, solo, for the Superteam “Long Tail” hackathon — with live data from CoinGecko, Helius and the pump.fun stream.</p></details>
+      <details><summary>What does she read from my wallet?</summary><p>Public transfers and SOL balance changes help estimate entries and exits. Fees, transfers and incomplete histories can distort the estimates. She never needs your keys to read.</p></details>
+      <details><summary>Can I stop her any time?</summary><p>Pause automated paper exits in the live feed or signed-in daily spot experiments in Genesis Lab. Locked test days will still settle.</p></details>
+      <details><summary>Who built SELENE?</summary><p>An independent builder, solo, for the Superteam “Long Tail” hackathon — using CoinGecko pool data, with optional Helius and live feed integrations.</p></details>
     </div>
-    <div class="cta2"><video src="s-back.mp4" poster="s-back.jpg" muted loop playsinline preload="none"></video><div class="in"><div class="hx-eb">Your agent is waiting</div><h3>Meet your<br>agent.</h3><p class="hx-sub" style="margin-bottom:26px">Sign in with Google, X or a wallet. Try a paper strategy in Genesis Lab.</p><a class="hx-btn" href="/app">Enter SELENE →</a><a class="hx-btn2" href="#top">Ask her first</a></div></div>
+    <div class="cta2"><video src="s-back.mp4" poster="s-back.jpg" muted loop playsinline preload="none"></video><div class="in"><div class="hx-eb">Your agent is waiting</div><h3>Meet your<br>agent.</h3><p class="hx-sub" style="margin-bottom:26px">Sign in with Google, X or a wallet. Try a paper strategy in Genesis Lab.</p><a class="hx-btn" href="/app?preview=1&amp;tab=trade">Enter SELENE →</a><a class="hx-btn2" href="#top">Back to chat</a></div></div>
   </div>
 </section>
 <section class="built" aria-label="Built with">
@@ -783,16 +783,9 @@ const vio=new IntersectionObserver(es=>{ if(es[0].isIntersecting&&!ws){ open(); 
 
 <script>
 (function(){
-const seen=new Map(), mig=new Map(), R=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mq=document.getElementById('mq');
-const render=()=>{ const now=Date.now(); for(const [m,t] of seen) if(now-t>20*60000) seen.delete(m); for(const [m,t] of mig) if(now-t>20*60000) mig.delete(m);
-  const rate=([...seen.values()].filter(t=>now-t<5*60000).length/5).toFixed(1), v={new:seen.size,mig:mig.size};
-  document.querySelectorAll('.cf [data-k]').forEach(el=>el.textContent=(v[el.dataset.k]??'—').toLocaleString('en-US'));
-  const items=[[seen.size.toLocaleString('en-US'),'new coins · 20 min'],[rate,'launches per minute'],[mig.size,'migrated to PumpSwap'],['12','checks before every entry'],['<1s','launch to verdict']];
-  const one=items.map(([n,l])=>`<span>${n}<em>${l}</em></span><i>✦</i>`).join(''); mq.innerHTML=one+one; };
-const on=e=>{ if(!e||!e.mint||!/pump$/.test(e.mint)) return; if(e.ty==='launchpad_new') seen.set(e.mint,e.t||Date.now()); if(e.ty==='launchpad_graduated') mig.set(e.mint,e.t||Date.now()); };
-let ws; const open=()=>{ try{ ws=new WebSocket('wss://selene-jqr0.onrender.com'); ws.onmessage=m=>{let j; try{j=JSON.parse(m.data);}catch(_){return;} if(j.k==='hello') (j.recent||[]).forEach(on); else if(j.k==='token') on(j);}; ws.onclose=()=>setTimeout(open,4000);}catch(_){} };
-render(); open(); setInterval(render,4000);
+const items=[['32','strategies'],['8','rounds'],['4','Genesis pools'],['13 Dec','archive · 2026']];
+const one=items.map(([n,l])=>`<span>${n}<em>${l}</em></span><i>✦</i>`).join(''); mq.innerHTML=one+one;
 })();
 </script>
 
