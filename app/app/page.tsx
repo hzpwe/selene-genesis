@@ -12,18 +12,10 @@ import Genesis from './genesis';
 import { NAME, NAME_RU } from '@/lib/brand';
 import { setVoice, voiceOn, startVoice, voiceFromLog } from '@/lib/voice';
 import Bubbles from './bubbles';
-import {freshPair} from '@/relay/evolution/launch-window.mjs';
+import { freshPair } from '@/relay/evolution/launch-window.mjs';
 import { Feed, Chart as TxChart, TradePanel, Toasts, k$, tradeProfile, autoExit } from './term';
 import { Quiz, Advice, Tour, AskChat, quizTips, type Tip } from './onboard';
 import Agent, { Leaderboard, NameAgent, LevelBadge, type AgentRow, type WalletInfo } from './agent';
-import {
-  PrivyProvider,
-  usePrivy,
-  useLoginWithOAuth,
-  useLoginWithEmail,
-  useLogin,
-} from '@privy-io/react-auth';
-import { toSolanaWalletConnectors, useCreateWallet, useExportWallet } from '@privy-io/react-auth/solana';
 import AuthScreen from '@/components/ui/modern-login-signup';
 import { cleanName, levelOf, skin as skinOf, tiny } from '@/lib/xp';
 import { live, pairOf, progress } from '@/lib/live';
@@ -88,43 +80,10 @@ function load(pk: string): State {
   return blank();
 }
 const PRIVY = process.env.NEXT_PUBLIC_PRIVY_APP_ID || '';
-type Auth = {
-  ready: boolean;
-  authenticated: boolean;
-  user: any;
-  logout: () => Promise<void>;
-  getAccessToken: () => Promise<string | null>;
-  google: () => Promise<void>;
-  x: () => Promise<void>;
-  wallet: () => void;
-  sendEmail: (e: string) => Promise<void>;
-  code: (c: string) => Promise<any>;
-  createWallet: () => Promise<any>;
-  exportWallet: (a: string) => Promise<void>;
-} | null;
-function WithPrivy() {
-  const p = usePrivy(),
-    { initOAuth } = useLoginWithOAuth(),
-    { sendCode, loginWithCode } = useLoginWithEmail(),
-    { login } = useLogin();
-  const { createWallet } = useCreateWallet(),
-    { exportWallet } = useExportWallet();
-  const auth = {
-    ready: p.ready,
-    authenticated: p.authenticated,
-    user: p.user,
-    logout: p.logout,
-    getAccessToken: p.getAccessToken,
-    google: () => initOAuth({ provider: 'google' }),
-    x: () => initOAuth({ provider: 'twitter' }),
-    wallet: () => login({ loginMethods: ['wallet'] }),
-    sendEmail: (email: string) => sendCode({ email }),
-    code: (c: string) => loginWithCode({ code: c }),
-    createWallet: () => (createWallet as any)(),
-    exportWallet: (address: string) => exportWallet({ address }),
-  };
-  return <Cabinet auth={auth} />;
-}
+import type { Auth } from './sign-in';
+const SignIn = dynamic(() => import('./sign-in'), {
+  loading: () => <div className="entry-wait">Opening sign in…</div>,
+});
 export default function Page() {
   const [preview, setPreview] = useState<boolean | null>(null);
   useEffect(() => setPreview(new URLSearchParams(location.search).get('preview') === '1'), []);
@@ -135,27 +94,7 @@ export default function Page() {
       </div>
     );
   if (preview || !PRIVY) return <Cabinet auth={null} preview={preview} />;
-  return (
-    <PrivyProvider
-      appId={PRIVY}
-      config={{
-        loginMethods: ['google', 'twitter', 'wallet'],
-        appearance: {
-          theme: 'dark',
-          accentColor: '#b5a2ff',
-          walletChainType: 'solana-only',
-          landingHeader: 'Enter SELENE',
-          loginMessage: 'Your agent is waiting.',
-          showWalletLoginFirst: false,
-          walletList: ['phantom', 'solflare', 'backpack', 'detected_solana_wallets'],
-        },
-        embeddedWallets: { solana: { createOnLogin: 'users-without-wallets' } } as any,
-        externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
-      }}
-    >
-      <WithPrivy />
-    </PrivyProvider>
-  );
+  return <SignIn appId={PRIVY} render={(auth) => <Cabinet auth={auth} />} />;
 }
 const localAgent = (k: string): AgentRow | null => {
   try {
@@ -577,7 +516,7 @@ function Dashboard({
 }) {
   const s = st.s;
   const [profile, setProfile] = useState<any>(null);
-  const [practice, setPractice] = useState(pk === 'demo');
+  const [practice, setPractice] = useState(!live.hasRelay);
   const [tab, setTab] = useState<'trade' | 'agent' | 'board'>(() => {
     const value = new URLSearchParams(location.search).get('tab');
     return value === 'agent' || value === 'board' ? value : 'trade';
@@ -737,7 +676,7 @@ function Dashboard({
       return;
     }
     if (!freshPair(t.mig ?? t.born, Date.now()) || t.custom) {
-      upd((x) => log(x, "core", "Entry closed. Only SOL pairs in their first hour qualify.", "bad"));
+      upd((x) => log(x, 'core', 'Entry closed. Only SOL pairs in their first hour qualify.', 'bad'));
       return;
     }
     const p = pairOf(t, usd);
@@ -861,7 +800,7 @@ function Dashboard({
           <>
             <span className="tx-stat">
               <i className={live.up ? '' : 'off'} />
-              {live.up ? 'Live' : 'Connecting'}
+              {live.up ? 'Live' : live.hasRelay ? 'Connecting' : 'Offline'}
             </span>
             {solUsd > 0 && (
               <span className="tx-stat">
@@ -922,12 +861,13 @@ function Dashboard({
       {tab === 'trade' ? (
         <>
           <div className="modebar">
-            <button aria-pressed={practice} onClick={() => setPractice(true)}>
-              Archive · Paper
-            </button>
             <button aria-pressed={!practice} onClick={() => setPractice(false)}>
-              Live feed · Paper
+              {live.hasRelay ? 'New pairs' : 'Live feed · Offline'}
             </button>
+            <button aria-pressed={practice} onClick={() => setPractice(true)}>
+              Practice · 13 Dec
+            </button>
+            <small>Simulated orders</small>
           </div>
           <div hidden={!practice}>{practice && <Practice />}</div>
           {!practice && (
@@ -959,31 +899,30 @@ function Dashboard({
       ) : tab === 'agent' ? (
         <div className="tx-agent reveal" key="lab">
           <Genesis demo={demo} onXP={onXP} profile={profile} />
-          {agent && <Agent agent={agent} demo={demo} wallet={wallet} onSave={onSaveAgent} />}
-          <Profile
-            onProfile={setProfile}
-            st={st}
-            pk={pk}
-            solUsd={solUsd}
-            onTrade={() => setTab('trade')}
-            onApply={(v) => {
-              if (v.size > 0) setQuick(v.size);
-              upd((x) => log({ ...x, s: { ...x.s, ...v } }, 'core', 'Settings updated'));
-            }}
-            onToggle={toggle}
-            onAdvice={(tips, who) => setAdv({ tips, who })}
-          />
+          <details className="extras">
+            <summary>Wallet analysis &amp; appearance</summary>
+            {agent && <Agent agent={agent} demo={demo} wallet={wallet} onSave={onSaveAgent} />}
+            <Profile
+              onProfile={setProfile}
+              st={st}
+              pk={pk}
+              solUsd={solUsd}
+              onTrade={() => setTab('trade')}
+              onApply={(v) => {
+                if (v.size > 0) setQuick(v.size);
+                upd((x) => log({ ...x, s: { ...x.s, ...v } }, 'core', 'Settings updated'));
+              }}
+              onToggle={toggle}
+              onAdvice={(tips, who) => setAdv({ tips, who })}
+            />
+          </details>
         </div>
       ) : (
         <div className="reveal tx-board" key="b">
           <Leaderboard me={agent?.name} />
         </div>
       )}
-      <p className="disc">
-        Simulated orders only. Archive prices are historical. Live quotes depend on the feed. Meme coins are
-        extremely risky. Not financial advice. Token data by CoinGecko API. SOL/USDC by Binance. Charts by
-        TradingView.
-      </p>
+      <p className="disc">Solana · Data provided by CoinGecko · Charts by TradingView</p>
 
       {adv && (
         <Advice

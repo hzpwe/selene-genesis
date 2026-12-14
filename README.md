@@ -12,7 +12,9 @@ npm test
 npm run dev
 ```
 
-Open [SELENE](http://localhost:3000/) and click **Try Genesis Lab**. Choose **Run Solana replay** to reproduce the archived experiment without credentials. Move across the chart, toggle the index and expand Selection history. **Fetch latest SOL session** requests the last complete UTC day. If unavailable, preview falls back to the dated archive and never saves it.
+Open [SELENE](http://localhost:3000/) and select **Evolution map**. Pick a node to inspect its validation return and parents. The chart below compares the selected finalist against a fixed baseline on the test period. The December 13 sample predates the first-hour entry rule. **Check latest pairs** requests fresh data and falls back to the dated sample if unavailable.
+
+Choose **Trading** and **Practice · 13 Dec** to step through the first hour of individual Solana pools. This historical exercise uses dollar quotes. The live paper ticket uses SOL and needs a configured relay.
 
 ## Built from 1 December 2026 for Long Tail
 

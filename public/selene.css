@@ -936,3 +936,215 @@ body .lb .lb-head h2 {
     margin: 8px 0;
   }
 }
+.evo-head,
+.ticket p,
+.modebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.evo-head h1 {
+  font-size: clamp(28px, 3vw, 48px);
+  letter-spacing: -0.055em;
+  font-weight: 450;
+  margin: 6px 0 14px;
+}
+.evo-head small,
+.genealogy small,
+.ticket small,
+.modebar small {
+  color: #aaa4bb;
+  font: 12px monospace;
+}
+.genealogy {
+  display: grid;
+  grid-template-columns: 1fr 250px;
+  border-block: 1px solid #ffffff21;
+  margin-bottom: 16px;
+  background: radial-gradient(ellipse at 38% 50%, #1a1428, transparent 64%);
+}
+.branches {
+  min-width: 0;
+  overflow: auto;
+  align-content: center;
+  background: radial-gradient(#ffffff12 1px, transparent 1px) 0 0/19px 19px;
+}
+.branches svg {
+  width: 100%;
+  min-width: 690px;
+  display: block;
+}
+.gene-dot {
+  cursor: pointer;
+}
+.gene-dot:hover,
+.gene-dot:focus-visible,
+.gene-dot[aria-pressed='true'] {
+  filter: drop-shadow(0 0 7px #b599ff);
+}
+.genealogy aside {
+  padding: 20px;
+  border-left: 1px solid #ffffff21;
+}
+.genealogy aside canvas {
+  width: 100%;
+  height: 145px;
+  display: block;
+}
+.genealogy strong {
+  font: 36px system-ui;
+}
+.genealogy button,
+.ticket button {
+  background: #1b1924;
+  color: #eee;
+  border: 1px solid #ffffff18;
+  padding: 11px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.genealogy button:disabled {
+  background: transparent;
+  color: #baaddb;
+  cursor: default;
+}
+.ticket {
+  display: block !important;
+  padding: 20px;
+  overflow: auto;
+}
+.ticket .switcher,
+.ticket .sizes {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 26px;
+}
+.ticket button {
+  flex: 1;
+}
+.ticket button[aria-pressed='true'] {
+  background: #342950;
+  color: #dacbff;
+  border-color: #967add;
+}
+.ticket label {
+  display: flex;
+  align-items: center;
+  padding: 12px 0 18px;
+  font-size: 19px;
+}
+.ticket input {
+  background: none;
+  color: white;
+  width: 100%;
+  min-width: 0;
+  font: 38px system-ui;
+  border: none;
+}
+.ticket p {
+  color: #a7a4b2;
+  margin: 16px 0;
+}
+.ticket b {
+  color: #eee;
+}
+.ticket .submit {
+  width: 100%;
+  background: #c1afff;
+  color: #100c19;
+  font-weight: 650;
+  font-size: 16px;
+  padding: 17px;
+}
+.ticket .submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ticket .insight,
+.ticket details,
+.extras {
+  padding: 20px 0;
+  border-top: 1px solid #ffffff20;
+  margin-top: 20px;
+  line-height: 1.6;
+}
+.modebar small {
+  margin-left: auto;
+}
+.extras summary,
+.ticket summary {
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .genealogy {
+    grid-template-columns: 100%;
+  }
+  .genealogy aside {
+    border-left: 0;
+  }
+  .genealogy aside canvas {
+    float: right;
+    width: 36%;
+    height: 114px;
+  }
+  .genealogy strong {
+    display: block;
+    font-size: 26px;
+  }
+  .evo-head .cta {
+    font-size: 12px !important;
+    width: auto !important;
+    padding: 10px !important;
+  }
+  .modebar small {
+    display: none;
+  }
+  .ticket {
+    height: auto;
+  }
+  .branches svg {
+    min-width: 640px;
+  }
+}
+.genealogy aside canvas {
+  position: static;
+  pointer-events: none;
+}
+.gene-dot {
+  scroll-margin: 120px;
+}
+.ticket label input {
+  min-width: 0 !important;
+  flex: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 0 !important;
+}
+.ticket label {
+  gap: 16px;
+}
+.sim .switcher {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 15px;
+}
+.sim .switcher button {
+  flex: 1;
+  text-align: center;
+  padding: 11px;
+}
+.sim .buy {
+  margin-top: 14px;
+}
+.sim .buy:disabled {
+  opacity: 0.55;
+}
+.sim aside h2 {
+  margin-bottom: 8px;
+}
+.sim .sim-note {
+  color: #c0b9da;
+  margin: 12px 0;
+}

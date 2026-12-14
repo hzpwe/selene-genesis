@@ -11,7 +11,7 @@ const sessions = archive.sources
       return [{ t: slot.start, price: leg.path[0].price }];
     }),
   }))
-  .filter((session) => session.bars.length >= 5);
+  .filter((session) => session.bars.length >= 7);
 const usd = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const pct = (v: number) => (v > 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
 import { freshPair } from '@/relay/evolution/launch-window.mjs';
@@ -22,11 +22,13 @@ export default function Practice() {
     pools = [session.pool],
     ticks = session.bars.map((b) => ({ t: b.t, prices: [b.price] }));
   const clock = (k: number) => new Date(ticks[k].t * 1000).toISOString().slice(11, 16);
-  const [i, step] = useState(2),
+  const [i, step] = useState(5),
     [j, pick] = useState(0),
     [running, play] = useState(false),
     [amount, size] = useState(50),
     [book, update] = useState(initial);
+  const [selling, setSelling] = useState(false);
+  const [part, setPart] = useState(100);
   const end = i === ticks.length - 1;
   useEffect(() => {
     if (!running || end) return;
@@ -66,7 +68,7 @@ export default function Practice() {
       const qty = [...b.qty],
         units = sell ? (qty[j] * sell) / 100 : (amount * 0.99) / price;
       if (!units) return b;
-      qty[j] += sell ? -units : units;
+      qty[j] = sell === 100 ? 0 : qty[j] + (sell ? -units : units);
       const delta = sell ? units * price * 0.99 : -amount;
       return {
         qty,
@@ -89,7 +91,7 @@ export default function Practice() {
   return (
     <div className="sim">
       <aside>
-        <small>First-hour replays</small>
+        <small>New pairs · First hour</small>
         {sessions.map(({ pool: p }, k) => (
           <button
             key={p.pool}
@@ -97,7 +99,8 @@ export default function Practice() {
             aria-pressed={selected === k}
             onClick={() => {
               choose(k);
-              step(2);
+              step(5);
+              setSelling(false);
               play(false);
               update(initial());
             }}
@@ -108,13 +111,13 @@ export default function Practice() {
         <p>
           13 Dec 2026 · UTC
           <br />
-          Choose a pool to start a new session
+          Simulated trades
           <br />
-          CoinGecko archive
+          CoinGecko data
         </p>
       </aside>
       <section>
-        <small>{clock(i)} UTC · sampled opens · USDC</small>
+        <small>{clock(i)} UTC · historical price</small>
         <h2>
           {name}　${price.toPrecision(5)}
         </h2>
@@ -126,6 +129,13 @@ export default function Practice() {
           {[25, 95, 165, 235].map((y) => (
             <path key={y} d={'M0 ' + y + 'h800'} stroke="#ffffff18" />
           ))}
+          <defs>
+            <linearGradient id="wash" x2="0" y2="1">
+              <stop stopColor="#ae97ff" stopOpacity=".4" />
+              <stop offset="1" stopColor="#ae97ff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={'0,260 ' + points + ' 800,260'} fill="url(#wash)" />
           <polyline fill="none" stroke="#a99bff" strokeWidth="3" points={points} />
         </svg>
         <div>
@@ -147,7 +157,8 @@ export default function Practice() {
           <button
             onClick={() => {
               play(false);
-              step(2);
+              step(5);
+              setSelling(false);
               update(initial());
               pick(0);
             }}
@@ -164,7 +175,7 @@ export default function Practice() {
           {decision.count} similar moves settled ·{' '}
           {decision.count ? pct(decision.mean) + ' mean after fees' : 'Collecting evidence'}
         </p>
-        <small>Paper equity</small>
+        <small>Portfolio</small>
         <h2>{usd(values.reduce((a, b) => a + b, book.cash))}</h2>
         <div>
           Available <span>{usd(book.cash)}</span>
@@ -172,23 +183,43 @@ export default function Practice() {
         <div>
           {name} position <span>{usd(values[j])}</span>
         </div>
+        <div className="switcher">
+          <button aria-pressed={!selling} onClick={() => setSelling(false)}>
+            Buy
+          </button>
+          <button aria-pressed={selling} onClick={() => setSelling(true)}>
+            Sell
+          </button>
+        </div>
         <div className="actions">
-          {[25, 50, 100, 250].map((v) => (
-            <button key={v} aria-pressed={amount === v} onClick={() => size(v)}>
-              ${v}
+          {(selling ? [25, 50, 75, 100] : [25, 50, 100, 250]).map((v) => (
+            <button
+              key={v}
+              aria-pressed={selling ? part === v : amount === v}
+              onClick={() => (selling ? setPart(v) : size(v))}
+            >
+              {selling ? v + '%' : '$' + v}
             </button>
           ))}
         </div>
-        <button className="buy" disabled={amount > book.cash || end} onClick={() => fill()}>
-          Buy {name} · ${amount}
+        <p className="sim-note">
+          {selling
+            ? 'You receive ' + usd(((values[j] * part) / 100) * 0.99)
+            : 'You spend ' + usd(amount) + ' including ' + usd(amount * 0.01) + ' fee'}
+        </p>
+        <button
+          className="buy"
+          disabled={selling ? !values[j] : amount > book.cash || end}
+          onClick={() => fill(selling ? part : 0)}
+        >
+          {selling
+            ? values[j]
+              ? 'Sell ' + part + '% of ' + name
+              : 'No open position'
+            : end
+              ? 'Session closed'
+              : 'Buy ' + name + ' · $' + amount}
         </button>
-        <div className="actions">
-          {[25, 50, 100].map((v) => (
-            <button key={v} disabled={!values[j]} onClick={() => fill(v)}>
-              Sell {v}%
-            </button>
-          ))}
-        </div>
         <a href={'https://solscan.io/account/' + pools[j].pool} target="_blank" rel="noreferrer">
           Pool on Solscan ↗
         </a>

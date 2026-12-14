@@ -102,3 +102,17 @@ test('launch agent only learns settled movements and deducts both fees',()=>{
   assert.equal(decide([row],1,true).count,0);
   assert.equal(decide([row],2,true).count,1);
 });
+
+test('evolution map references only actual elites from the preceding round', () => {
+  const run = simulate(archive, null);
+  const {rounds,round,rank}=run.tree;
+  assert.equal(rounds.length,run.rounds);
+  assert.deepEqual(rounds[round][rank].genes,run.record.genes);
+  rounds.forEach((group,i)=>group.forEach(node=>{
+    if(!i) assert.deepEqual(node.parents,[]);
+    else {
+      assert.ok(node.parents.length>=1);
+      node.parents.forEach(k=>assert.ok(rounds[i-1][k]));
+    }
+  }));
+});

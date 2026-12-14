@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SELENE</title>
 <meta name="claude:search" content="SELENE — An AI trader for fresh Solana meme pairs. A living iridescent portrait follows your cursor; next to it, a chat: ask her about any token by address, the market or her strategy.">
+<link rel="stylesheet" href="/selene.css">
+<link rel="preload" href="selene.jpg" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200..700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200..700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE occasion: a product reveal: quiet, premium, no shouting
    IDEA opal: color exists only as light inside her, everything else is glass and night
@@ -300,17 +302,6 @@ main,nav,footer{position:relative;z-index:2}
 .w{display:inline-block}
 @media(max-width:760px){.nav ul{display:none}.nav{gap:12px}.nav .btn{padding:12px 16px;min-height:44px;font-size:14px}}
 </style>
-<style>
-#pre{display:none}
-.js #pre{display:flex;position:fixed;inset:0;z-index:60;background:var(--void);flex-direction:column;justify-content:flex-end;padding:0 max(4vw,18px) 6vh}
-.pre-n{font-family:Unbounded,sans-serif;font-weight:200;font-size:clamp(110px,24vw,380px);line-height:.8;letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:linear-gradient(160deg,var(--pearl) 40%,var(--lilac),var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
-.pre-t{color:var(--haze);font-size:15px;margin-top:22px}
-.pre-bar{height:1px;background:rgba(237,234,246,.12);margin-top:16px}.pre-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lilac),var(--mint));box-shadow:0 0 12px var(--mint)}
-@media (prefers-reduced-motion:reduce){.js #pre{display:none}}
-</style>
-<link rel="stylesheet" href="/selene.css">
-<div id="pre" aria-hidden="true"><div class="pre-n" id="pren">0</div><div class="pre-t">Selene is waking up</div><div class="pre-bar"><i id="preb"></i></div></div>
-<script>document.documentElement.classList.add('js');setTimeout(function(){var p=document.getElementById('pre');if(p)p.remove()},9000);</script>
 <canvas id="gl" aria-hidden="true"></canvas>
 <img id="still" src="selene.jpg" alt="">
 <nav class="nav" id="nav">
@@ -331,8 +322,8 @@ main,nav,footer{position:relative;z-index:2}
     <div id="lead">
       <div class="instrument">Solana &nbsp;/&nbsp; Paper mode</div>
       <p class="intro-line">I’m Selene<span>.</span></p>
-      <p class="lead">Follow a Solana pair through its first hour. Read the chart and test a paper entry.</p>
-      <div class="hero-actions"><a class="open-lab" href="/app?preview=1&amp;tab=trade">Replay a new pair <span>↗</span></a><a href="#replay">See results ↓</a></div>
+      <p class="lead">Explore new Solana pairs and see how my strategy evolves.</p>
+      <div class="hero-actions"><a class="open-lab" href="/app?preview=1&amp;tab=trade">Open trading <span>↗</span></a><a href="/app?preview=1&amp;tab=agent">Evolution map ↗</a></div>
     </div>
     <div class="chat" id="chat">
       <div class="log" id="log" aria-live="polite"></div>
@@ -351,101 +342,18 @@ main,nav,footer{position:relative;z-index:2}
   </div>
   <h1 class="word" id="word" aria-label="SELENE"><span>S</span><span>E</span><span>L</span><span>E</span><span>N</span><span>E</span></h1>
 </section>
-<section class="home-replay" id="replay" aria-label="Archived simulation">
-   <div class="replay-header"><span class="instrument">Genesis Lab &nbsp;/&nbsp; Archive</span>
-   <span>Pump.fun &amp; PumpSwap · 13 Dec 2026 · Research only</span><a href="/app?preview=1&amp;tab=agent">View experiment ↗</a></div>
-   <iframe src="/replay" loading="lazy" title="Archived strategy and baseline returns"></iframe>
-   <p><a href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a> · Archived Solana pools · USD reference after estimated costs. Pools were selected after the test period.</p>
-</section>
-<section class="reach" id="reach" aria-label="How Selene trades">
-  <div class="reach-in">
-    <div class="reach-tx">
-      <h2><span>Test.</span> <span>Learn.</span> <span>Adapt.</span></h2>
-      <ol>
-        <li><b>Signals</b><span>Follow new Solana pools and inspect their trading activity.</span></li>
-        <li><b>Token checks</b><span>Check liquidity and ownership before opening a paper position.</span></li>
-        <li><b>Replay</b><span>Compare an evolving strategy with a fixed baseline on the same candles.</span></li>
-      </ol>
-      <a class="btn shiny" href="/app"><span class="lbl"><i class="glint"></i>Connect your wallet</span></a>
-    </div>
-    <canvas class="reach-dust" aria-hidden="true"></canvas><i class="reach-glow" aria-hidden="true"></i>
-    <div class="reach-vid"><video src="reach3.mp4" poster="reach3.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video></div>
-  </div>
-</section>
-<section class="yours" id="yours" aria-label="How Selene makes your trading better">
-  <div class="yours-in">
-    <h2>Start with your trading history.</h2>
-    <p class="sub">Analyse a public Solana address. Estimates cover supported swaps in the available history. Incomplete positions are excluded.</p>
-    <ol>
-      <li><em>1</em><h3>Connect your wallet</h3><p>Open Genesis Lab and enter an address. Wallet analysis requires Helius. Pool age and market cap are estimates.</p>
-        <div class="tip"><b>Example: your trading, in numbers</b><span>Enters at 1 min 10 s · $12K market cap · holds 6 min · 41% winners</span></div></li>
-      <li><em>2</em><h3>See what costs you</h3><p>Review your usual entries and exits. Choose which settings to try in a simulation.</p>
-        <div class="tip"><b>Example · stop at −20%</b><span>Sample loss is −34%, bigger than your typical win (+20%).</span></div></li>
-      <li><em>3</em><h3>Run Genesis Lab</h3><p>With 20+ closed trades, optionally seed exit settings from wallet summaries. Compare the candidate with a fixed rule on held-out candles.</p>
-        <div class="tip sw"><s></s><span><b>Example paper settings</b>0.15 SOL a trade · stop −20% · up to 4 positions</span></div></li>
-    </ol>
-    <div class="acts"><a class="btn shiny" href="/app"><span class="lbl"><i class="glint"></i>Connect your wallet</span></a></div>
-  </div>
-</section>
-
-
-<section class="cf" aria-label="She reaches first">
-  <video src="s-reach.mp4" poster="s-reach.jpg" muted loop playsinline preload="none"></video>
-  <div class="cf-in rv"><div class="hx-eb">SELENE · Solana paper trading</div><h2>Follow new<br><em>pools.</em></h2><p class="hx-sub">Inspect three archived PumpSwap pools in Trading. Switch to the live feed for recent launches when connected.</p><div style="margin-top:30px"><a class="hx-btn" href="/app?preview=1&amp;tab=trade">Enter SELENE →</a><a class="hx-btn2" href="#top">Back to chat</a></div></div>
-  <div class="cf-chip" style="right:9%;top:18%"><b>3</b>practice markets</div>
-  <div class="cf-chip" style="right:24%;bottom:16%"><b>4 min</b>price steps</div>
-</section>
-<section class="hx" style="padding-bottom:30px"><div class="rv"><div class="hx-eb">What she does</div><h2>Scroll through <em>her mind.</em></h2><p class="hx-sub">Each card slides over the last as you scroll.</p></div></section>
-<div class="st">
-  <article class="sc"><video src="s-touch.mp4" poster="s-touch.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">01 · Signals</span><h3>Read the market.</h3><p class="hx-sub">Inspect candlesticks, token activity and the reasons behind each assessment.</p></div></article>
-  <article class="sc"><video src="s-think.mp4" poster="s-think.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">02 · Your wallet</span><h3>She reads how you trade.</h3><p class="hx-sub">Hold time, entries, win rate, what costs you money. Then advice you accept or decline.</p></div></article>
-  <article class="sc"><video src="s-ring.mp4" poster="s-ring.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">03 · Genesis Lab</span><h3>Watch a strategy evolve.</h3><p class="hx-sub">Test 32 strategies across eight rounds on Solana pools. Compare the winner with a fixed baseline.</p></div></article>
-  <article class="sc"><video src="s-float.mp4" poster="s-float.jpg" muted loop playsinline preload="none"></video><div class="t"><span class="n">04 · Voice</span><h3>Just ask her.</h3><p class="hx-sub">Ask in chat. Voice playback depends on your browser and available audio services.</p></div></article>
-</div>
-
-<section class="t3" aria-label="The terminal">
-  <canvas class="t3-metal" id="metal" aria-hidden="true"></canvas>
-  <div class="t3-h rv"><div class="hx-eb" style="justify-content:center">The terminal</div><h2>A closer look<br><em>at each trade.</em></h2><p class="hx-sub" style="margin:0 auto">Practise on historical prices or use the live feed when connected.</p></div>
-  <div class="t3-stage" id="t3">
-    <div class="t3-frame"><img src="practice.jpg" alt="SELENE paper terminal with historical prices and quick orders" loading="lazy"><i class="t3-glare"></i></div>
-    <div class="t3-call" style="left:2%;top:22%"><video src="s-reach.mp4" poster="s-reach.jpg" muted loop playsinline preload="none"></video><div><b>Archive replay</b><small>Four-minute price steps</small></div></div>
-    <div class="t3-call" style="right:2%;top:14%"><video src="s-touch.mp4" poster="s-touch.jpg" muted loop playsinline preload="none"></video><div><b>Order history</b><small>Review simulated fills</small></div></div>
-    <div class="t3-call" style="left:9%;bottom:4%"><video src="s-think.mp4" poster="s-think.jpg" muted loop playsinline preload="none"></video><div><b>Quick orders</b><small>Buy or sell a fraction</small></div></div>
-    <div class="t3-call" style="right:8%;bottom:6%"><video src="s-ring.mp4" poster="s-ring.jpg" muted loop playsinline preload="none"></video><div><b>Genesis Lab</b><small>Test a generation on historical data.</small></div></div>
-  </div>
-  <div style="text-align:center;margin-top:30px" class="rv"><a class="hx-btn" href="/app?preview=1&amp;tab=trade">Open the terminal →</a></div>
-</section>
-<section class="mqs" aria-label="Experiment settings"><canvas id="mqlines" aria-hidden="true"></canvas><div class="mq"><div class="mq-in" id="mq"></div></div></section>
-<section class="hx" aria-label="Questions" style="padding-top:40px">
-  <div class="rv"><div class="hx-eb">Questions</div><h2 style="margin-bottom:36px">Before you <em>let her in.</em></h2></div>
-  <div class="fq rv">
-    <div class="fqa">
-      <details open><summary>Who is SELENE?</summary><p>An AI agent for fresh Solana memecoins. She tracks new pump.fun pools, reads your wallet to learn how you trade, gives advice you can accept or decline, and tests strategies in Genesis Lab.</p></details>
-      <details><summary>Is my money safe?</summary><p>Trading is paper for now: real prices, no real money moves. The demo needs no wallet or signature.</p></details>
-      <details><summary>Is trading real or paper?</summary><p>Paper. Terminal fills are estimates. Genesis Lab replays Solana pool history. The archive uses a dollar reference. Neither mode spends SOL.</p></details>
-      <details><summary>What does she read from my wallet?</summary><p>Public transfers and SOL balance changes help estimate entries and exits. Fees, transfers and incomplete histories can distort the estimates. She never needs your keys to read.</p></details>
-      <details><summary>Can I stop her any time?</summary><p>Pause automated paper exits in the live feed or signed-in daily spot experiments in Genesis Lab. Locked test days will still settle.</p></details>
-      <details><summary>Who built SELENE?</summary><p>An independent builder, solo, for the Superteam “Long Tail” hackathon — using CoinGecko pool data, with optional Helius and live feed integrations.</p></details>
-    </div>
-    <div class="cta2"><video src="s-back.mp4" poster="s-back.jpg" muted loop playsinline preload="none"></video><div class="in"><div class="hx-eb">Your agent is waiting</div><h3>Meet your<br>agent.</h3><p class="hx-sub" style="margin-bottom:26px">Sign in with Google, X or a wallet. Try a paper strategy in Genesis Lab.</p><a class="hx-btn" href="/app?preview=1&amp;tab=trade">Enter SELENE →</a><a class="hx-btn2" href="#top">Back to chat</a></div></div>
-  </div>
-</section>
-<section class="built" aria-label="Built with">
-  <p>Built with</p>
-  <div class="rail"><div class="mq"><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener"><img src="logos/coingecko.svg" alt="">CoinGecko API</a><a href="https://solana.com" target="_blank" rel="noopener"><img src="logos/solana.svg" alt="">Solana</a><a href="https://www.helius.dev" target="_blank" rel="noopener"><img src="logos/helius.svg" alt="Helius" class=wide></a><a href="https://pump.fun" target="_blank" rel="noopener"><img src="logos/pumpfun.svg" alt="">pump.fun</a><a href="https://jup.ag" target="_blank" rel="noopener"><img src="logos/jupiter.svg" alt="">Jupiter</a><a href="https://phantom.com" target="_blank" rel="noopener"><img src="logos/phantom.svg" alt="">Phantom</a><a href="https://elevenlabs.io" target="_blank" rel="noopener"><img src="logos/elevenlabs.svg" alt="">ElevenLabs</a><a href="https://claude.com" target="_blank" rel="noopener"><img src="logos/claude.svg" alt="">Claude</a><a href="https://vercel.com" target="_blank" rel="noopener"><img src="logos/vercel.svg" alt="">Vercel</a><a href="https://render.com" target="_blank" rel="noopener"><img src="logos/render.svg" alt="">Render</a><a href="https://nextjs.org" target="_blank" rel="noopener"><img src="logos/nextdotjs.svg" alt="">Next.js</a><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/coingecko.svg" alt="">CoinGecko API</a><a href="https://solana.com" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/solana.svg" alt="">Solana</a><a href="https://www.helius.dev" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/helius.svg" alt="Helius" class=wide></a><a href="https://pump.fun" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/pumpfun.svg" alt="">pump.fun</a><a href="https://jup.ag" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/jupiter.svg" alt="">Jupiter</a><a href="https://phantom.com" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/phantom.svg" alt="">Phantom</a><a href="https://elevenlabs.io" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/elevenlabs.svg" alt="">ElevenLabs</a><a href="https://claude.com" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/claude.svg" alt="">Claude</a><a href="https://vercel.com" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/vercel.svg" alt="">Vercel</a><a href="https://render.com" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/render.svg" alt="">Render</a><a href="https://nextjs.org" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="logos/nextdotjs.svg" alt="">Next.js</a></div></div>
-</section>
 </main>
 <footer class="foot3"><span>SELENE for Long Tail: a CoinGecko API Hackathon on Solana. Data by CoinGecko API.</span><span>Meme pairs are extremely risky. This is not financial advice. <a href="/app">Cabinet</a></span></footer>
-<script src="gsap.min.js"></script>
+
 <script src="selene-fx.js"></script>
 <script>
 {
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hasG=!!window.gsap;
+
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const R={x:0,y:0,s:1,fade:1};
-const S={ignite:reduce?1:0,focus:[1,1,1,1,1],think:0};
+const S={ignite:1,focus:[1,1,1,1,1],think:0};
 function place(){
   const W=innerWidth,H=innerHeight,narrow=W<860;
   const s=narrow?Math.min(W*.97,H*.51):Math.min(H*.90,W*.53), x=narrow?(W-s)/2:(W-s)/2+W*.125, y=narrow?94:Math.max(58,H-s-H*.035);
@@ -644,180 +552,14 @@ async function ask(text){
   log.scrollTop=log.scrollHeight; hist.push({role:'assistant',content:out.text||''});
   busy=false; send.disabled=!q.value.trim(); q.focus({preventScroll:true});
 }
-// ---------- preloader: the counter gains font weight while she wakes up ----------
-const preEl=$('#pre'); let preT=.08, preS=0; const pre0=performance.now();
-function preDone(){ return new Promise(res=>{ if(!preEl||reduce||!hasG){ preEl&&preEl.remove(); return res(); }
-  const n=$('#pren'), b=$('#preb');
-  const tick=()=>{ const tm=Math.min(1,(performance.now()-pre0)/1600), tg=Math.min(preT,.15+tm*.85); preS+=(tg-preS)*.09; const v=Math.round(preS*100);
-    n.textContent=v; n.style.fontWeight=Math.round(200+preS*500); b.style.width=v+'%';
-    if(preT>=1&&preS>.995){ n.textContent='100'; b.style.width='100%'; res(); } else requestAnimationFrame(tick); };
-  requestAnimationFrame(tick); }); }
-
 async function boot(){
   resize();
-  const fp=(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{preT+=.3;});
-  preT+=.1; await initGL(); preT+=.5; requestAnimationFrame(frame);
-  await Promise.race([fp,new Promise(r=>setTimeout(r,2500))]); preT=1;
-  await preDone();
-  if(hasG&&!reduce){
-    gsap.set('#word span',{yPercent:110,opacity:0,filter:'blur(22px)'}); gsap.set(['#lead','#chat','#nav'],{opacity:0,y:14,filter:'blur(10px)'});
-    if(preEl) gsap.to(preEl,{yPercent:-100,duration:1.15,ease:'expo.inOut',onComplete:()=>preEl.remove()});
-    const tl=gsap.timeline({delay:.55});
-    tl.to(S,{ignite:1,duration:2.6,ease:'power2.inOut'})
-      .to('#word span',{yPercent:0,opacity:1,filter:'blur(0px)',duration:1.6,ease:'expo.out',stagger:.09,clearProps:'filter'},'-=1.4')
-      .to(['#lead','#chat','#nav'],{opacity:1,y:0,filter:'blur(0px)',duration:1.1,ease:'power3.out',stagger:.1,clearProps:'filter'},'-=1');
-  } else S.ignite=1;
+  $('#still').style.display='block';
+  await initGL();
+  if (U) $('#still').style.display='none';
+  requestAnimationFrame(frame);
 }
 boot();
 }
 </script>
-<script>
-// Selene’s voice: lines voiced once by ElevenLabs, cached; idle every 45–120 s, event lines with cooldown
-(function(){
-  window.seleneSay=()=>{}; return; // voice is off for now
-  const N={"idle": 15, "found": 5, "reject": 8, "buy": 5, "win": 6, "loss": 5, "hello": 6}, bags={}, K='selene:voice', btn=document.getElementById('voice');
-  let au=null,last=0,tm=null;
-  const on=()=>{try{return localStorage.getItem(K)==='1'}catch(_){return false}};
-  function next(c){if(!bags[c]||!bags[c].length)bags[c]=[...Array(N[c]).keys()].sort(()=>Math.random()-.5);return c+'-'+bags[c].pop()}
-  function say(c,force){ if(!force&&!on())return; if(au&&!au.paused)return; if(c!=='idle'&&!force&&Date.now()-last<8000)return; if(c!=='idle')last=Date.now();
-    au=new Audio('/api/voice?k='+next(c)); au.volume=.85;
-    au.onplay=()=>{btn.classList.add('talk');window.__talk=true}; au.onended=au.onerror=()=>{btn.classList.remove('talk');window.__talk=false};
-    au.play().catch(()=>{}); }
-  function idle(){clearTimeout(tm);tm=setTimeout(()=>{if(document.visibilityState==='visible')say('idle');idle()},45000+Math.random()*75000)}
-  function paint(){const o=on();btn.classList.toggle('on',o);btn.setAttribute('aria-pressed',o);btn.title=o?'Mute Selene':'Let Selene speak'}
-  btn.onclick=()=>{const o=!on();try{localStorage.setItem(K,o?'1':'0')}catch(_){} paint(); if(o){say('hello',true);idle()}else{au&&au.pause();clearTimeout(tm)}};
-  paint(); if(on())idle();
-  window.seleneSay=say;
-})();
-</script>
-<script>
-// Reach scene: as you scroll, she floats in and reaches toward you; the lines arrive one by one
-(function(){
-  const sec=document.getElementById('reach'); if(!sec) return;
-  const inn=sec.querySelector('.reach-in'), vid=sec.querySelector('video'), spans=[...sec.querySelectorAll('h2 span')], lis=[...sec.querySelectorAll('li')], btn=sec.querySelector('.btn');
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, small=()=>innerWidth<=860;
-  const io=new IntersectionObserver(([e])=>{ if(e.isIntersecting){ vid.play().catch(()=>{}); } else vid.pause(); },{threshold:.05}); io.observe(sec);
-  if(reduce) return;
-  const cl=(x)=>Math.max(0,Math.min(1,x)), ease=(x)=>1-Math.pow(1-x,3);
-  let raf=0;
-  function frame(){ raf=0; if(small()) return;
-    const r=sec.getBoundingClientRect(), tot=r.height-innerHeight, p=cl(-r.top/Math.max(1,tot)), enter=cl(1-r.top/innerHeight);
-    const a=ease(cl(enter*1.1));
-    inn.style.setProperty('--o',a.toFixed(3)); inn.style.setProperty('--g',(a*.9+p*.1).toFixed(3));
-    inn.style.setProperty('--s',(.84+.14*ease(p)).toFixed(3)); inn.style.setProperty('--y',(8-6*ease(p)).toFixed(2)+'%');
-    spans.forEach((s,i)=>s.style.setProperty('--h',ease(cl(enter*1.6-.35-i*.12)).toFixed(3)));
-    lis.forEach((l,i)=>l.style.setProperty('--l',ease(cl(p*3.2-.15-i*.45)).toFixed(3)));
-    btn.style.setProperty('--c',ease(cl(p*3-1.6)).toFixed(3));
-  }
-  // Opal dust drifting around her, a little faster while you scroll
-  const cv=sec.querySelector('.reach-dust'), cx=cv.getContext('2d'); let W=0,H=0,vis=false,boost=0,last=scrollY;
-  const C=[[255,179,225],[168,245,222],[199,184,255],[255,210,168]], P=Array.from({length:140},()=>({x:Math.random(),y:Math.random(),z:.3+Math.random()*.7,c:C[Math.random()*4|0],p:Math.random()*6.28}));
-  function size(){ const d=Math.min(2,devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0); }
-  size(); addEventListener('resize',size); new IntersectionObserver(([e])=>{vis=e.isIntersecting},{threshold:0}).observe(sec);
-  (function dust(t){ requestAnimationFrame(dust); if(!vis) return; boost=Math.max(0,boost*.94+Math.abs(scrollY-last)*.002); last=scrollY;
-    cx.clearRect(0,0,W,H); cx.globalCompositeOperation='lighter';
-    for(const q of P){ q.y-=(.00025+boost*.004)*q.z; if(q.y<-.02){q.y=1.02;q.x=Math.random();} const x=(q.x+Math.sin(t/4000+q.p)*.01)*W, y=q.y*H, r=q.z*1.6, a=(.25+.35*Math.sin(t/900+q.p)**2)*q.z;
-      cx.fillStyle=`rgba(${q.c},${a.toFixed(3)})`; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill(); }
-  })(0);
-  const on=()=>{ if(!raf) raf=requestAnimationFrame(frame); };
-  addEventListener('scroll',on,{passive:true}); addEventListener('resize',on); frame();
-})();
-</script>
-
-<script>
-(function(){
-const R=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// reveal + play videos only on screen
-const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target; if(el.tagName==='VIDEO'){ if(e.isIntersecting&&!R){el.preload='auto';el.play().catch(()=>{});} else el.pause(); } else if(e.isIntersecting){el.classList.add('on');io.unobserve(el);} }),{threshold:.15});
-document.querySelectorAll('.rv,.hx video,.cf video,.sc video').forEach(el=>io.observe(el));
-// draggable, resizable bento; layout kept in this browser
-const bx=document.getElementById('bx'); if(!bx) return;
-const SZ=['1x1','2x1','1x2','2x2'], apply=c=>{const [w,h]=c.dataset.s.split('x'); c.style.gridColumn='span '+w; c.style.gridRow='span '+h;};
-try{ const sv=JSON.parse(localStorage.getItem('selene:bento')||'null'); if(sv){ sv.forEach(([id,sz])=>{const c=bx.querySelector('[data-id="'+id+'"]'); if(c){c.dataset.s=sz; bx.appendChild(c);} }); } }catch(_){}
-const save=()=>{ try{localStorage.setItem('selene:bento',JSON.stringify([...bx.children].map(c=>[c.dataset.id,c.dataset.s])));}catch(_){} };
-[...bx.children].forEach(c=>{ apply(c);
-  const g=document.createElement('button'); g.className='gp'; g.type='button'; g.textContent='⠿'; g.setAttribute('aria-label','Drag to move'); c.appendChild(g);
-  const z=document.createElement('button'); z.className='rz'; z.type='button'; z.setAttribute('aria-label','Resize'); z.title='Click to resize'; c.appendChild(z);
-  z.addEventListener('click',()=>{ c.dataset.s=SZ[(SZ.indexOf(c.dataset.s)+1)%SZ.length]; apply(c); save(); window.dispatchEvent(new Event('resize')); });
-  g.addEventListener('pointerdown',e=>{
-    e.preventDefault(); const r=c.getBoundingClientRect(), ox=e.clientX-r.left, oy=e.clientY-r.top;
-    const ph=c.cloneNode(false); ph.className='bc ph'; ph.style.cssText=c.style.cssText; bx.insertBefore(ph,c);
-    c.classList.add('drag'); Object.assign(c.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-    const move=ev=>{ c.style.left=(ev.clientX-ox)+'px'; c.style.top=(ev.clientY-oy)+'px';
-      const t=document.elementFromPoint(ev.clientX,ev.clientY); const over=t&&t.closest('.bc'); if(over&&over!==ph&&over.parentNode===bx){ const a=[...bx.children], i=a.indexOf(over), j=a.indexOf(ph); bx.insertBefore(ph, i<j?over:over.nextSibling); } };
-    const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up); c.classList.remove('drag'); ['position','left','top','width','height'].forEach(k=>c.style[k]=''); apply(c); bx.insertBefore(c,ph); ph.remove(); save(); };
-    addEventListener('pointermove',move); addEventListener('pointerup',up);
-  });
-});
-// live widgets
-const FX=window.SeleneFX;
-bx.querySelectorAll('canvas[data-fx]').forEach(cv=>{
-  const kind=cv.dataset.fx;
-  if(kind==='orb'){ if(FX){ const o=new FX.OrbView(cv,{state:'thinking',colour:'#EDEAF6',finish:'links',size:150}); const st=['thinking','searching','listening','solving','reading']; let i=0; setInterval(()=>o.set(st[++i%st.length]),3200);} return; }
-  const ctx=cv.getContext('2d'); let W=0,H=0; const fit=()=>{const d=Math.min(2,devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0);}; fit(); addEventListener('resize',fit);
-  if(kind==='candles'){ let p=50, cs=[]; for(let i=0;i<40;i++){const o=p; p=Math.max(10,p+(Math.random()-.42)*6); cs.push([o,p,Math.max(o,p)+Math.random()*3,Math.min(o,p)-Math.random()*3]);}
-    const draw=()=>{ ctx.clearRect(0,0,W,H); const top=60,bot=H-80, n=cs.length, cw=(W-48)/n, hi=Math.max(...cs.map(c=>c[2])), lo=Math.min(...cs.map(c=>c[3])), Y=v=>bot-(v-lo)/(hi-lo||1)*(bot-top);
-      cs.forEach((c,i)=>{const x=24+i*cw+cw/2, up=c[1]>=c[0]; ctx.strokeStyle=ctx.fillStyle=up?'#5fd08f':'#ff6b7f'; ctx.beginPath(); ctx.moveTo(x,Y(c[2])); ctx.lineTo(x,Y(c[3])); ctx.stroke(); const a=Y(Math.max(c[0],c[1])), b=Y(Math.min(c[0],c[1])); ctx.fillRect(x-cw*.32,a,cw*.64,Math.max(1.5,b-a));}); };
-    draw(); if(!R) setInterval(()=>{ const l=cs[cs.length-1]; const o=l[1], np=Math.max(10,o+(Math.random()-.4)*6); if(Math.random()<.35) cs.push([o,np,Math.max(o,np)+Math.random()*3,Math.min(o,np)-Math.random()*3]); else { l[1]=np; l[2]=Math.max(l[2],np); l[3]=Math.min(l[3],np);} if(cs.length>44) cs.shift(); draw(); },500); }
-  if(kind==='bubbles'){ const N=[]; for(let i=0;i<30;i++){ const k=i<5?'b':i<8?'s':i===8?'d':'h'; N.push({k,x:Math.random(),y:Math.random(),r:k==='h'?4+Math.random()*9:8+Math.random()*6,a:Math.random()*6.28}); }
-    const col={b:'#ff4d64',s:'#7fe3ff',d:'#ffc85a',h:'rgba(120,122,140,.35)'};
-    const draw=t=>{ ctx.clearRect(0,0,W,H); const cx=W/2, cy=H/2-20, sp=Math.min(W,H)*.34;
-      const pos=N.map((n,i)=>({x:cx+(n.x-.5)*2*sp+Math.sin(t/1600+n.a)*4, y:cy+(n.y-.5)*1.6*sp+Math.cos(t/1900+n.a)*4}));
-      ctx.strokeStyle='rgba(255,77,100,.45)'; for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){ ctx.beginPath(); ctx.moveTo(pos[i].x,pos[i].y); ctx.lineTo(pos[j].x,pos[j].y); ctx.stroke(); }
-      N.forEach((n,i)=>{ ctx.beginPath(); ctx.arc(pos[i].x,pos[i].y,n.r,0,7); ctx.fillStyle=col[n.k]; ctx.shadowColor=n.k==='h'?'transparent':col[n.k]; ctx.shadowBlur=n.k==='h'?0:12; ctx.fill(); }); ctx.shadowBlur=0; if(!R) requestAnimationFrame(draw); };
-    N.slice(0,5).forEach(n=>{n.x=.25+Math.random()*.15; n.y=.3+Math.random()*.2;}); requestAnimationFrame(draw); }
-});
-// live numbers from the pump.fun stream (SELENE relay)
-const hs=document.getElementById('hs'); if(!hs) return;
-const seen=new Map(), mig=new Map(), hist={new:[],rate:[],mig:[]};
-const num=(k,v)=>{ const el=hs.querySelector('[data-k="'+k+'"]'); if(!el) return; const from=+el.dataset.v||0; el.dataset.v=v; if(R){el.textContent=v.toLocaleString('en-US');return;} const t0=performance.now(); const step=n=>{const u=Math.min(1,(n-t0)/700), x=from+(v-from)*(1-Math.pow(1-u,3)); el.textContent=(k==='rate'?x.toFixed(1):Math.round(x).toLocaleString('en-US')); if(u<1) requestAnimationFrame(step);}; requestAnimationFrame(step); };
-const spark=k=>{ const el=hs.querySelector('[data-sp="'+k+'"]'), a=hist[k]; if(!el||a.length<2) return; const mx=Math.max(...a,1), mn=Math.min(...a); el.innerHTML='<path d="'+a.map((v,i)=>(i?'L':'M')+(i/(a.length-1)*200).toFixed(1)+' '+(30-(v-mn)/(mx-mn||1)*26).toFixed(1)).join(' ')+'" fill="none" stroke="url(#hxg)" stroke-width="1.6"/>'; };
-const tick=()=>{ const now=Date.now(); for(const [m,t] of seen) if(now-t>20*60000) seen.delete(m); for(const [m,t] of mig) if(now-t>20*60000) mig.delete(m);
-  const rate=[...seen.values()].filter(t=>now-t<5*60000).length/5; const v={new:seen.size,rate,mig:mig.size};
-  for(const k in v){ num(k,v[k]); hist[k].push(v[k]); if(hist[k].length>40) hist[k].shift(); spark(k); } };
-const on=e=>{ if(!e||!e.mint||!/pump$/.test(e.mint)) return; if(e.ty==='launchpad_new') seen.set(e.mint,e.t||Date.now()); if(e.ty==='launchpad_graduated') mig.set(e.mint,e.t||Date.now()); };
-let ws=null; const open=()=>{ try{ ws=new WebSocket('wss://selene-jqr0.onrender.com'); ws.onmessage=m=>{ let j; try{j=JSON.parse(m.data);}catch(_){return;} if(j.k==='hello') (j.recent||[]).forEach(on); else if(j.k==='token') on(j); }; ws.onclose=()=>setTimeout(open,4000); }catch(_){} };
-const vio=new IntersectionObserver(es=>{ if(es[0].isIntersecting&&!ws){ open(); tick(); setInterval(tick,3000); vio.disconnect(); } }); vio.observe(hs);
-})();
-</script>
-
-<script>
-(function(){
-const mq=document.getElementById('mq');
-const items=[['32','strategies'],['8','rounds'],['4','Genesis pools'],['13 Dec','archive · 2026']];
-const one=items.map(([n,l])=>`<span>${n}<em>${l}</em></span><i>✦</i>`).join(''); mq.innerHTML=one+one;
-})();
-</script>
-
-<script>
-(function(){
-const R=matchMedia('(prefers-reduced-motion: reduce)').matches, FX=window.SeleneFX;
-// liquid metal ribbons behind the terminal
-const mc=document.getElementById('metal'); if(mc&&FX&&FX.createShaderMetal){ try{ FX.createShaderMetal(mc,{color:'#D9D2FF',ribbons:3,speed:.22,iridescence:.65,interactive:true,theme:'dark'}); }catch(_){} }
-// 3D terminal follows the pointer
-const st=document.getElementById('t3'), fr=st&&st.querySelector('.t3-frame');
-if(st&&fr&&!R){ st.addEventListener('pointermove',e=>{ const r=st.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5; fr.style.setProperty('--ry',(x*16-4)+'deg'); fr.style.setProperty('--rx',(10-y*12)+'deg'); fr.style.setProperty('--gx',(x*60)+'%'); }); st.addEventListener('pointerleave',()=>{ fr.style.removeProperty('--ry'); fr.style.removeProperty('--rx'); fr.style.removeProperty('--gx'); }); }
-// Electric waves (21st colorful-wave-pattern) behind the live numbers, tinted lilac / mint / pink
-const cv=document.getElementById('mqlines'); if(cv){ const gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:false}); if(gl){
-  const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const fs=`precision mediump float;uniform float t;uniform vec2 r;
-  const float N=5.;const float AMP=.1;const float FRQ=2.;const float BR=.0016;const float SEP=.1;
-  float pat(vec2 uv){float k=0.;for(float i=0.;i<N;i++){uv.x+=sin(t*(1.+i)*.35+uv.y*FRQ)*AMP;k+=BR/abs(uv.x);}return k;}
-  void main(){vec2 uv=(gl_FragCoord.xy-.5*r)/min(r.x,r.y);vec2 ruv=vec2(uv.y*.55,uv.x);vec3 c=vec3(0.);
-   vec3 P[3];P[0]=vec3(.55,.42,1.);P[1]=vec3(.25,.95,.72);P[2]=vec3(1.,.38,.72);
-   for(float i=0.;i<N;i++){int ch=int(mod(i,3.));vec2 cu=ruv+vec2(0.,i*SEP);float v=pat(cu);if(ch==0)c+=P[0]*v;else if(ch==1)c+=P[1]*v;else c+=P[2]*v;}
-   c=1.-exp(-c*.75);float a=clamp(max(c.r,max(c.g,c.b)),0.,1.);gl_FragColor=vec4(c/max(a,.001),a*.8);}`;
-  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};
-  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
-  const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-  const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-  const ut=gl.getUniformLocation(pr,'t'),ur=gl.getUniformLocation(pr,'r');
-  const fit=()=>{const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;gl.viewport(0,0,cv.width,cv.height);};fit();addEventListener('resize',fit);
-  let vis=false;new IntersectionObserver(e=>{vis=e[0].isIntersecting;}).observe(cv);const t0=performance.now();
-  const draw=n=>{requestAnimationFrame(draw);if(!vis)return;gl.uniform1f(ut,R?3.:(n-t0)/1000);gl.uniform2f(ur,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,6);};
-  requestAnimationFrame(draw); } }
-document.querySelectorAll('.t3 video').forEach(v=>{ new IntersectionObserver(e=>{ if(e[0].isIntersecting&&!R){v.preload='auto';v.play().catch(()=>{});} else v.pause(); }).observe(v); });
-})();
-</script>
-</body>
-</html>
+</body></html>

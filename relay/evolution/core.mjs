@@ -131,15 +131,25 @@ export function generation(population, train, { seed = 1, size = 32 } = {}) {
     throw new Error('Invalid population');
   const rng = seeded(seed),
     ranked = population
-      .map((g) => ({ g: genome(g), ...evaluate(g, train) }))
+      .map((g, index) => ({ index, g: genome(g), ...evaluate(g, train) }))
       .filter((x) => x.score !== null)
       .sort((a, b) => b.score - a.score);
   if (!ranked.length) return { status: 'insufficient-data', population: population.map(genome) };
   const elite = ranked.slice(0, Math.max(1, Math.ceil(ranked.length / 4))).map((x) => x.g),
     next = elite.slice(0, size);
-  while (next.length < size)
-    next.push(
-      offspring(elite[Math.floor(rng() * elite.length)], elite[Math.floor(rng() * elite.length)], rng),
-    );
-  return { status: 'ok', population: next, elite, best: ranked[0] };
+  const parents = next.map((_, i) => [i]);
+  while (next.length < size) {
+    const a = Math.floor(rng() * elite.length),
+      b = Math.floor(rng() * elite.length);
+    parents.push(a === b ? [a] : [a, b]);
+    next.push(offspring(elite[a], elite[b], rng));
+  }
+  return {
+    status: 'ok',
+    population: next,
+    parents,
+    indices: ranked.slice(0, elite.length).map((x) => x.index),
+    elite,
+    best: ranked[0],
+  };
 }

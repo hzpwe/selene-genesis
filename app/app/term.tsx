@@ -2,6 +2,7 @@
 // Trading terminal: live feed of pump.fun coins 0–10 min old, TradingView candles of the coin you click, and the trade panel.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { live, stats, pairOf, progress, type Tok } from '@/lib/live';
+import {freshPair} from '@/relay/evolution/launch-window.mjs';
 import { KOL_META } from '@/lib/kol';
 import { row, isKol, metaOf, wantMeta } from './pulse';
 
@@ -77,7 +78,7 @@ export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string
     const keep = r.t.mint === sel || held.includes(r.t.mint);
     if (!keep && r.ageMs > (r.t.mig ? 20 : 10) * 60000) return false;
     if (!keep && r.ageMs > 6000 && now - r.t.last > IDLE) return false;
-    if (chip === 'stock' && !r.t.custom) return false; if (chip === 'mig' && !r.t.mig) return false;
+    if (r.t.custom) return false; if (chip === 'mig' && !r.t.mig) return false;
     if (q && !(r.t.sym + ' ' + r.t.name + ' ' + r.t.mint).toLowerCase().includes(q.toLowerCase())) return false;
     return true;
   });
@@ -89,8 +90,8 @@ export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string
   return <div className="tx-panel tx-feed" data-tour="feed">
     <div className="tx-ph"><span className={'tx-dot' + (live.up || live.pumpUp ? '' : ' off')} /><h4>Live · 0–10 min</h4><em className="tx-n">{rows.length}</em><span className="sp" />
       <button className={'tx-chip' + (open || nf ? ' on' : '')} onClick={() => { setDraft(f); setOpen(!open); }} aria-expanded={open}>{I.filt}{nf ? nf : 'Filters'}</button></div>
-    <div className="tx-chips">{([['all', 'All'], ['stock', 'Stocks'], ['mig', 'Migrated']] as const).map(([k, l]) => <button key={k} className={'tx-chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l}</button>)}
-      <span className="sp" /><label className="tx-quick" data-tour="quick"><span className="tx-bolt">{I.bolt}</span><input type="number" step={.05} min={.01} value={quick} onChange={e => onQuick(Math.max(.01, +e.target.value || .1))} aria-label="Quick buy size in SOL" /><em>SOL</em></label></div>
+    <div className="tx-chips">{([['all', 'All'], ['mig', 'Migrated']] as const).map(([k, l]) => <button key={k} className={'tx-chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l}</button>)}
+      </div>
     {open && <div className="tx-fpop" role="dialog" aria-label="Filters">
       <div className="tx-ftabs">{[...FTABS.map(x => [x.id, x.label]), ['mine', 'Mine']].map(([id, l]) => <button key={id} className={ftab === id ? 'on' : ''} onClick={() => setFtab(id)}>{l}</button>)}</div>
       {ftab !== 'mine' ? <div className="tx-fgrid">{FTABS.find(x => x.id === ftab)!.f.map(([a, b, l, u]) => <div key={a} className="tx-rng"><small>{l}{u ? ` ${u}` : ''}</small><div>
@@ -118,7 +119,7 @@ export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string
           </div>
           <div className="tx-rt">
             {sp.length > 2 ? <svg className="tx-spk" viewBox="0 0 64 20" preserveAspectRatio="none"><path d={sp.map((p, i) => (i ? 'L' : 'M') + (i / (sp.length - 1) * 64).toFixed(1) + ',' + (18 - (p - mn) / (mx - mn || 1) * 16).toFixed(1)).join('')} fill="none" stroke={up ? 'var(--up)' : 'var(--dn)'} strokeWidth="1.4" /></svg> : <span className="tx-spk" />}
-            <button className="tx-qb" onClick={e => { e.stopPropagation(); onBuy(t.mint, quick); }} aria-label={`Buy ${t.sym} for ${quick} SOL`}>{I.bolt}{quick}</button>
+            
           </div>
           {!t.mig && <div className="tx-curve"><i style={{ width: `${Math.round(r.prog * 100)}%` }} /></div>}
         </div>;
@@ -132,7 +133,7 @@ const TFS = [[1, '1s'], [5, '5s'], [15, '15s'], [60, '1m']] as const;
 type Pin = { i: number; time: number; col: string; txt: string; below: boolean; w: string };
 export function Chart({ mint, entry, onSel }: { mint: string | null; entry?: number | null; onSel?: (m: string) => void }) {
   const box = useRef<HTMLDivElement>(null), ov = useRef<HTMLDivElement>(null), api = useRef<any>(null);
-  const [tf, setTf] = useState(5), [mode, setMode] = useState<'mc' | 'px'>('mc'), [cur, setCur] = useState<'usd' | 'sol'>('usd'), [pins, setPins] = useState(true), [logS, setLogS] = useState(false);
+  const [tf, setTf] = useState(5), [mode, setMode] = useState<'mc' | 'px'>('mc'), [cur, setCur] = useState<'usd' | 'sol'>('sol'), [pins, setPins] = useState(true), [logS, setLogS] = useState(false);
   const [hov, setHov] = useState<any>(null), [, tick] = useState(0), [tab, setTab] = useState<'trades' | 'holders' | 'dev'>('trades');
   const t = mint ? live.toks.get(mint) || null : null;
   useEffect(() => { const iv = setInterval(() => { if (!document.hidden) tick(x => x + 1); }, 1000); return () => clearInterval(iv); }, []);
@@ -205,7 +206,7 @@ export function Chart({ mint, entry, onSel }: { mint: string | null; entry?: num
   const label = (w: string) => t && w === t.dev ? 'dev' : KOL_META[w]?.name ? '@' + (KOL_META[w].x || KOL_META[w].name) : wshort(w);
   const holders = t ? [...t.bal.entries()].filter(([, b]) => b > 0).sort((x, y) => y[1] - x[1]).slice(0, 20) : [];
   return <div className="tx-panel tx-chartp" data-tour="chart">
-    {!t ? <div className="tx-empty big">Pick a coin on the left. Its candles, trades and holders open here.</div> : <Head t={t} />}
+    {!t ? <div className="tx-empty big">Select a new pair to see its chart.</div> : <Head t={t} />}
     <div className="tx-tb">{TFS.map(([v, l]) => <button key={v} className={tf === v ? 'on' : ''} onClick={() => setTf(v)}>{l}</button>)}<i className="sep" />
       <button className={mode === 'mc' ? 'on' : ''} onClick={() => setMode('mc')}>MC</button><button className={mode === 'px' ? 'on' : ''} onClick={() => setMode('px')}>Price</button><i className="sep" />
       <button className={cur === 'usd' ? 'on' : ''} onClick={() => setCur('usd')}>USD</button><button className={cur === 'sol' ? 'on' : ''} onClick={() => setCur('sol')}>SOL</button><i className="sep" />
@@ -260,60 +261,32 @@ function Preset({ v, on, onPick, onEdit, cls, suf = '' }: { v: number; on?: bool
 
 // ── Right panel ───────────────────────────────────────────
 export function TradePanel({ mint, pos, settings, paused, onBuy, onSell, onToggle, onEdit, children }: { mint: string | null; pos: any | null; settings: any; paused: boolean; onBuy: (m: string, sol: number) => void; onSell: (pool: string, pct: number) => void; onToggle: (on: boolean) => void; onEdit: () => void; children?: React.ReactNode }) {
-  const [side, setSide] = useState<'buy' | 'sell' | 'auto'>('buy'), [amt, setAmt] = useState(.25), [, tick] = useState(0);
-  const [bp, setBp] = useState<number[]>([.1, .25, .5, 1]), [sp, setSp] = useState<number[]>([25, 50, 75, 100]), [profs, setProfs] = useState<Prof[]>(DPROF), [pi, setPi] = useState(0), [ax, setAx] = useState(true);
-  useEffect(() => { setBp(rd('selene:bp', [.1, .25, .5, 1])); setSp(rd('selene:sp', [25, 50, 75, 100])); setProfs(rd('selene:prof', DPROF)); setPi(rd('selene:prof:i', 0)); setAx(rd('selene:autoexit', true)); }, []);
-  const pr = profs[pi] || DPROF[0], upP = (o: Partial<Prof>) => { const n = profs.map((x, i) => i === pi ? { ...x, ...o } : x); setProfs(n); wr('selene:prof', n); };
-  useEffect(() => { const iv = setInterval(() => { if (!document.hidden) tick(x => x + 1); }, 1500); return () => clearInterval(iv); }, []);
-  const t = mint ? live.toks.get(mint) || null : null, usd = live.solUsd;
-  const p = t ? pairOf(t, usd) : null, s = t ? stats(t) : null, v = t ? live.verdict.get(t.mint) : null;
-  const r = pos && pos.entry ? pos.px / pos.entry : 1, val = pos ? pos.size * r : 0, pnl = pos ? pos.size * (r - 1) + (pos.got || 0) : 0;
-  const tone = !p ? '' : p.pass && p.score >= 60 ? 'ok' : p.score < 40 || !p.pass ? 'bad' : 'wait';
-  const head = !p ? '' : tone === 'ok' ? 'SELENE: worth a look' : tone === 'bad' ? 'SELENE: skip it' : 'SELENE: wait';
-  const why = !p ? '' : v?.text && v.tone !== 'ok' ? v.text : p.why;
-  const flow = s ? Math.round(s.flow * 100) : 50;
-  const impact = p && usd && p.liq ? Math.min(99, amt * usd / p.liq * 100) : 0;
-  return <div className="tx-panel tx-right" data-tour="buy">
-    {t && p && s ? <div className={'tx-verd ' + tone}>
-      <div className="tx-score" style={{ ['--p' as any]: p.score + '%' }}><b>{p.score}</b></div>
-      <div className="tx-vt"><b><span className="tx-orb" />{head}</b><p>{why.charAt(0).toUpperCase() + why.slice(1)}{t.kolBuys.length ? ` · ${new Set(t.kolBuys).size} KOL in` : ''}</p>
-        <div className="tx-pr"><i style={{ width: flow + '%' }} /><i className="s" style={{ width: (100 - flow) + '%' }} /></div><div className="tx-prl"><span>Buys {flow}% · 1m</span><span>Sells {100 - flow}%</span></div></div>
-    </div> : <div className="tx-verd"><div className="tx-vt"><b><span className="tx-orb" />SELENE</b><p>Pick a coin and I tell you what I see.</p></div></div>}
-    <div className="tx-buy">
-      <div className="tx-seg" role="tablist"><button className={side === 'buy' ? 'on b' : ''} onClick={() => setSide('buy')}>Buy</button><button className={side === 'sell' ? 'on s' : ''} onClick={() => setSide('sell')}>Sell</button><button data-tour="auto" className={side === 'auto' ? 'on a' : ''} onClick={() => setSide('auto')}><span className="tx-orb xs" />Auto</button></div>
-      {side === 'buy' && <>
-        <label className="tx-amt"><span className="m">AMOUNT</span><span className="sp" /><input type="number" step={.05} min={.01} value={amt} onChange={e => setAmt(Math.max(0, +e.target.value))} aria-label="Amount in SOL" /><span className="tx-sol" /></label>
-        <div className="tx-pre">{bp.map((x, i) => <Preset key={i} v={x} on={amt === x} onPick={() => setAmt(x)} onEdit={n => { const b = [...bp]; b[i] = n; setBp(b); wr('selene:bp', b); setAmt(n); }} />)}</div>
-        <div className="tx-profs">{profs.map((_, i) => <button key={i} className={pi === i ? 'on' : ''} onClick={() => { setPi(i); wr('selene:prof:i', i); }}>P{i + 1}</button>)}</div>
-        <div className="tx-sets">
-          <label className="tx-set"><small>↦ Slip</small><span><input type="number" value={pr.slip} onChange={e => upP({ slip: Math.max(1, +e.target.value) })} />%</span></label>
-          <label className="tx-set"><small>⚡ Priority</small><span><input type="number" step={.0005} value={pr.prio} onChange={e => upP({ prio: Math.max(0, +e.target.value) })} /></span></label>
-          <button className={'tx-set' + (pr.mev ? ' ok' : '')} onClick={() => upP({ mev: !pr.mev })}><small>⛨ MEV</small><span>{pr.mev ? 'On' : 'Off'}</span></button>
-        </div>
-        <button className="tx-go tx-go2" disabled={!t || !amt || impact > pr.slip} onClick={() => t && onBuy(t.mint, amt)}>{impact > pr.slip ? `Impact ${impact.toFixed(1)}% > slip ${pr.slip}%` : `Buy ${t?.sym || ''}`}<small>{amt} SOL{t && usd && t.pu ? ` ≈ ${k$(amt * usd / t.pu).replace('$', '')} ${t.sym}` : ''}</small></button>
-        <div className="tx-rows"><div><span>Bribe (Jito tip)</span><span><input type="number" step={.0005} value={pr.tip} onChange={e => upP({ tip: Math.max(0, +e.target.value) })} /> SOL</span></div><div><span>Total fee</span><span>≈ {(pr.prio + pr.tip + amt * .01).toFixed(4)} SOL</span></div><div><span>Price impact</span><span className={impact > pr.slip * .6 ? 'dn' : 'up'}>{impact.toFixed(1)}%</span></div></div>
-        <div className="tx-ax"><div className="tx-axh"><span>Auto take-profit / stop</span><button role="switch" aria-checked={ax} className={'tx-sw xs' + (ax ? ' on' : '')} onClick={() => { setAx(!ax); wr('selene:autoexit', !ax); }}><i /></button></div>
-          {ax && <div className="tx-tp"><div><small>Take profit</small><b className="up">+{Math.round((settings.l1x - 1) * 100)}% · sell {settings.l1p}%</b></div><div><small>Stop loss</small><b className="dn">−{settings.stop}%</b></div><div><small>Trailing</small><b>{settings.trail}% from high</b></div><div><small>Max hold</small><b>{settings.holdMinutes} min</b></div></div>}
-          {ax && <button className="tx-link sm" onClick={onEdit}>Edit exits in Genesis Lab →</button>}</div></>}
-      {side === 'sell' && (pos ? <><div className="tx-sells">{sp.map((x, i) => <Preset key={i} v={x} suf="%" cls="s" onPick={() => onSell(pos.pool, x)} onEdit={n => { const b = [...sp]; b[i] = Math.min(100, n); setSp(b); wr('selene:sp', b); }} />)}</div><p className="tx-note">Sells part of your {pos.sym} position at the live price. Double-click a button to change its %.</p></> : <p className="tx-note">You don’t hold {t?.sym || 'this coin'}. Buy first, then sell here in parts.</p>)}
-      {side === 'auto' && <div className="tx-auto">
-        <div className="tx-arow"><button role="switch" aria-checked={!paused} className={'tx-sw' + (paused ? '' : ' on')} onClick={() => onToggle(paused)}><i /></button><div><b>{paused ? 'Paper exits paused' : 'Paper exits enabled'}</b><small>Applies to manual paper positions while the terminal is open.</small></div></div>
-        <div className="tx-agrid"><span><small>Size</small>{settings.size} SOL</span><span><small>Budget</small>{settings.budget} SOL</span><span><small>Stop</small>−{settings.stop}%</span><span><small>First take</small>{settings.l1x}× · {settings.l1p}%</span><span><small>Trail</small>{settings.trail}%</span><span><small>Slots</small>{settings.maxPos}</span></div>
-        <button className="tx-ghost" onClick={onEdit}>Edit settings in Genesis Lab</button></div>}
-    </div>
-    {pos && <div className="tx-pos"><div className="r1"><span className="tx-lab">Your position</span><span className="m">{pos.full} SOL in · {val.toFixed(3)} now</span></div>
-      <div className="r1"><b className={pnl >= 0 ? 'up' : 'dn'}>{pnl >= 0 ? '+' : '−'}{Math.abs(pnl).toFixed(3)} SOL</b><b className={r >= 1 ? 'up' : 'dn'}>{r >= 1 ? '+' : '−'}{Math.abs((r - 1) * 100).toFixed(1)}%</b></div>
-      <div className="tx-sells">{sp.map((x, i) => <Preset key={i} v={x} suf="%" cls="s" onPick={() => onSell(pos.pool, x)} onEdit={n => { const b = [...sp]; b[i] = Math.min(100, n); setSp(b); wr('selene:sp', b); }} />)}</div>{pos.hold && <p className="tx-note">Auto exits are off for this position.</p>}</div>}
-    {t && s && <div className="tx-g4">
-      <div><Tip t={TIPS.top10}><small>Top 10</small></Tip><b className={s.top10 > 30 ? 'dn' : ''}>{s.top10.toFixed(1)}%</b></div>
-      <div><Tip t={TIPS.dev}><small>Dev</small></Tip><b className={t.devSold && s.devPct > 3 ? 'dn' : 'up'}>{s.devPct.toFixed(1)}%</b></div>
-      <div><Tip t={TIPS.bundle}><small>Bundle</small></Tip><b className={Math.max(s.bundlePct, s.bundledPct) > 15 ? 'dn' : ''}>{t.partial ? '?' : Math.max(s.bundlePct, s.bundledPct).toFixed(1) + '%'}</b></div>
-      <div><Tip t={TIPS.snipers}><small>Snipers</small></Tip><b>{t.partial ? '?' : `${s.snipers} · ${s.sniperPct.toFixed(1)}%`}</b></div>
-      <div><Tip t={TIPS.kol}><small>KOL</small></Tip><b className="k">{new Set(t.kolBuys).size}</b></div>
-      <div><Tip t={TIPS.fees}><small>Fees</small></Tip><b>{usd ? (t.volUsd * (t.mig ? .003 : .0125) / usd).toFixed(2) : '—'}</b></div>
-    </div>}
-    {children}
-  </div>;
+  const [sell, changeSide]=useState(false);
+ const [amount, setAmount]=useState("0.1");
+ const [fraction, setFraction]=useState(100);
+ const [, refresh]=useState(0);
+ useEffect(()=>{const timer=setInterval(()=>refresh(i=>i+1),1000);return ()=>clearInterval(timer)},[]);
+ useEffect(()=>{changeSide(false);setFraction(100)},[mint]);
+ const t=mint?live.toks.get(mint):null;
+ const usd=live.solUsd;
+ const pair=t&&usd?pairOf(t,usd):null;
+ const size=Number(amount);
+ const pf=tradeProfile();
+ const fee=size*.01+pf.tip+pf.prio;
+ const impact=pair?.liq?size*usd/pair.liq:.01;
+ const stale=!t||!t.pu||Date.now()-t.last>30000||!usd;
+ const reason=stale?'Waiting for a quote':sell?(!pos?'No open position':''):!freshPair(t.mig??t.born,Date.now())||t.custom?'Entry closed':!(size>0&&Number.isFinite(size))?'Enter SOL amount':impact*100>pf.slip?'Reduce amount':'';
+ return <aside className="tx-panel ticket" data-tour="buy">
+ <div className="switcher">{['Buy','Sell'].map((label,i)=><button key={label} aria-pressed={sell===!!i} onClick={()=>changeSide(!!i)}>{label}</button>)}</div>
+ <small>{sell?'Share of position':'You spend'}</small>
+ {sell?<h2>{fraction}%</h2>:<label><input aria-label="SOL amount" type="number" step="0.01" min="0" value={amount} onChange={e=>setAmount(e.target.value)}/> SOL</label>}
+ <div className="sizes">{(sell?[25,50,75,100]:[.05,.1,.25,.5]).map(v=><button key={v} aria-pressed={v===(sell?fraction:size)} onClick={()=>sell?setFraction(v):setAmount(String(v))}>{v}{sell?'%':''}</button>)}</div>
+ {!sell&&<><p>Estimated fees <b>{(size>0?fee:0).toFixed(4)} SOL</b></p><p>Total <b>{(size>0?size+fee:0).toFixed(4)} SOL</b></p></>}
+ <button className="submit" disabled={!!reason} onClick={()=>sell?onSell(pos.pool,fraction):t&&onBuy(t.mint,size)}>{reason||((sell?'Sell ':'Buy ')+t?.sym)}</button>
+ {pos&&<p>Open position <b>{pos.size.toFixed(3)} SOL</b></p>}
+ {pair&&<div className="insight"><small>SELENE</small><div>{pair.why}</div></div>}
+ {t&&<details><summary>Holder map</summary>{children}</details>}
+ </aside>;
 }
 
 // ── Toasts: what SELENE just did ──────────────────────────

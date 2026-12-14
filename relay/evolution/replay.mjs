@@ -41,6 +41,8 @@ export function arena(population, episodes, { rounds = 8, seed = 1 } = {}) {
   if (!Number.isInteger(rounds) || rounds < 1 || rounds > 100) throw new Error('Invalid rounds');
   const { train, validation, test } = splitEpisodes(episodes);
   if (Math.min(train.length, validation.length, test.length) < 20) return { status: 'insufficient-data' };
+  let parents = [];
+  const lineage = [];
   let pop = population,
     history = [],
     candidate = null;
@@ -50,11 +52,15 @@ export function arena(population, episodes, { rounds = 8, seed = 1 } = {}) {
     if (g.status !== 'ok') break;
     pop = g.population;
     // Only training elites qualify. A sparse winner must not hide a viable runner-up.
-    for (const genes of g.elite) {
+    const nodes = [];
+    for (const [rank, genes] of g.elite.entries()) {
       const val = evaluate(genes, validation);
+      nodes.push({ genes, parents: parents[g.indices[rank]] ?? [], net: val.return, trades: val.trades });
       if (val.score !== null && (!candidate || val.score > candidate.validation.score))
-        candidate = { genome: genes, validation: val };
+        candidate = { round: i, rank, genome: genes, validation: val };
     }
+    lineage.push(nodes);
+    parents = g.parents;
     const v = evaluate(g.best.g, validation);
     history.push({
       generation: i + 1,
@@ -68,6 +74,7 @@ export function arena(population, episodes, { rounds = 8, seed = 1 } = {}) {
     history,
     candidate,
     baseline,
+    lineage,
     testCount: test.length,
     promotion: false,
   };

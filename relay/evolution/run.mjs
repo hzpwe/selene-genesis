@@ -1,4 +1,4 @@
-import {study} from './lessons.mjs';
+import { study } from './lessons.mjs';
 import { initialPopulation } from './wallet.mjs';
 import { arena } from './replay.mjs';
 import { assessCandidate } from './validation.mjs';
@@ -42,7 +42,11 @@ export function simulate(data, profile, parent = null, shared = null, memory = n
   const stale = metrics.stale > 0 || assessment.baseline.stale > 0;
   return {
     scope: data.scope,
-    lesson: data.scope === 'dex' ? study(genes,data.episodes) : undefined,
+    tree:
+      data.scope === 'dex'
+        ? { rounds: run.lineage, round: run.candidate.round, rank: run.candidate.rank }
+        : undefined,
+    lesson: data.scope === 'dex' ? study(genes, data.episodes) : undefined,
     quote: data.quote ?? 'USDC',
     assisted,
     lineage,

@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react';
 import './genesis.css';
 import Comparison, { type Curves } from './comparison';
-import Fingerprint from './fingerprint';
+import Evolution, { type Tree } from './evolution';
 import Forward from './forward';
 type Metrics = { trades: number; return: number; drawdown: number };
 type Pool = { pool: string; name: string; mint: string; venue: string; created: number; bars: number };
 type Run = {
+  tree?: Tree;
   lesson?: {
     threshold: number;
     evidence: { label: string; mean: number; count: number; losses: number }[];
@@ -147,314 +148,248 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
     m = run?.record.metrics;
   return (
     <section className="lab card glow" aria-busy={busy}>
-      <div className="lab-stage">
-        <div className="lab-primary">
-          <div className="instrument">
-            {archiveRun ? 'Legacy benchmark · 13 Dec 2026' : demo ? 'Paper preview' : 'Paper mode'}
-          </div>
-          <h1>Genesis Lab</h1>
-          <p>{dex ? 'Pump.fun & PumpSwap' : meme ? 'WIF · BONK · PENGU · TRUMP' : 'SOL / USDC'}</p>
-          <div className="lab-counts">
-            <div>
-              <small>Generation</small>
-              <strong>{run ? String(run.record.generation).padStart(2, '0') : '—'}</strong>
-            </div>
-            <div>
-              <small>Strategies</small>
-              <strong>32</strong>
-            </div>
-            <div>
-              <small>Rounds</small>
-              <strong>{run?.rounds ?? 8}</strong>
-            </div>
-          </div>
-          <button className="cta" disabled={busy} onClick={() => start(demo && dex)}>
-            {busy ? 'Loading…' : demo && dex ? 'Review archived benchmark' : demo ? 'Run preview' : 'Run generation'}{' '}
-            <span aria-hidden="true">↗</span>
-          </button>
-          {demo && dex ? (
-            <button className="ghost sm" disabled={busy} onClick={() => start(false)}>
-              Fetch latest SOL session ↗
-            </button>
-          ) : (
-            dex && (
-              <button
-                className="ghost sm"
-                disabled={busy}
-                onClick={() => (archiveRun ? (setArchive(null), setMessage('')) : start(true))}
-              >
-                {archiveRun ? 'Close archived replay' : 'Replay 13 Dec 2026 · offline data'}
-              </button>
-            )
-          )}
-          {dex && (
-            <p className="lab-note">
-              <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
-                Data provided by CoinGecko
-              </a>{' '}
-              · Solana · Research only
-            </p>
-          )}
+      <div className="evo-head">
+        <div>
+          <small>
+            {run
+              ? date(run.day) + ' · ' + (archiveRun ? 'Historical simulation' : 'Simulation')
+              : 'Solana pools'}
+          </small>
+          <h1>Evolution map</h1>
         </div>
-        <div className="gene-stage">
-          <Fingerprint genes={g} />
-          <span>{run ? 'GENOME / ' + run.record.id.slice(0, 8).toUpperCase() : 'BASELINE GENOME'}</span>
-        </div>
-        <aside className="lab-readout">
-          <strong>{run ? 'Selected genome' : 'Baseline parameters'}</strong>
-          {[
-            [dex ? 'Close in range' : 'Buy flow', pct(g?.minFlow ?? 0.7), ((g?.minFlow ?? 0.7) - 0.5) / 0.4],
-            ['Stop', pct(g?.stop ?? 0.0055), (g?.stop ?? 0.0055) / 0.01],
-            ['Take profit', pct(g?.take ?? 0.008), (g?.take ?? 0.008) / 0.015],
-            [
-              'Max hold',
-              Math.ceil((g?.maxHold ?? 120) / 60) * (meme ? 5 : 1) + ' min',
-              (g?.maxHold ?? 120) / 180,
-            ],
-          ].map(([label, value, fraction]) => (
-            <div key={label}>
-              <div>
-                {label}
-                <b>{value}</b>
-              </div>
-              <i style={{ width: 100 * Number(fraction) + '%' }} />
-            </div>
-          ))}
-          <p>
-            {archiveRun
-              ? 'Archived simulation · Unsaved'
-              : run
-                ? date(run.day) + ' UTC'
-                : 'Run a simulation to select a candidate.'}
-          </p>
-        </aside>
+        <button className="cta" disabled={busy} onClick={() => start(false)}>
+          {busy ? 'Loading…' : demo ? 'Check latest pairs' : 'Run generation'} ↗
+        </button>
       </div>
-      {dex && run && (
-        <p>
-          Solana · {run.quote === 'SOL' ? 'Native SOL' : 'Historical USD reference'} · {m.trades} test trades
-          ·{' '}
-          {m.return < 0
-            ? 'Loss after costs. Keep this strategy in simulation.'
-            : 'Research only. Further testing required.'}
-        </p>
+      {run?.tree ? (
+        <Evolution key={run.record.id} tree={run.tree} />
+      ) : (
+        !busy && (
+          <button className="cta" onClick={() => start(true)}>
+            Explore sample evolution
+          </button>
+        )
       )}
       <div role="status">{message}</div>
       {run?.curves && <Comparison curves={run.curves} day={run.day} scope={scope} key={run.record.id} />}
       {run && !run.curves && <p>Earlier run · Only final metrics were recorded.</p>}
-      <details className="lab-rounds methods" open={!run}>
-        <summary>Simulation settings &amp; data sources</summary>
-        {dex ? (
+      <details className="lab-rounds">
+        <summary>Experiment details</summary>
+        <details className="lab-rounds methods">
+          <summary>Simulation settings &amp; data sources</summary>
+          {dex ? (
+            <>
+              <p>Solana · 3 PumpSwap pools and 1 pump.fun curve · 08:00–24:00 UTC on the selected day</p>
+              <p>
+                {run && run.quote !== 'SOL'
+                  ? 'Legacy replay uses SOL pools converted to USDC at each minute.'
+                  : 'Pool prices and paper orders use native SOL.'}{' '}
+                Entry signals use the close’s position within the candle range. Fees are modeled at 2% round
+                trip plus estimated impact.
+              </p>
+              <p>
+                Research only · Pools are selected retrospectively by recent activity. No XP or leaderboard
+                placement.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Binance spot ·{' '}
+                {meme ? 'WIF, BONK, PENGU, TRUMP / USDC · 5 min candles' : 'SOL / USDC · 1 min candles'}
+              </p>
+              <p>
+                {meme
+                  ? 'Three complete UTC days. One day each for training, validation and testing. Up to four simultaneous positions.'
+                  : 'Last complete UTC day. 216 training, 72 validation and 72 test episodes.'}
+              </p>
+            </>
+          )}
+          <p>
+            32 strategies · 8 rounds · 5% equity per position ·{' '}
+            {dex && (!run || run.quote === 'SOL') ? '0.05 SOL' : '5 USDC'} reference order
+            {!dex && ' · 0.2% round trip plus estimated impact'}
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              disabled={!ready || busy}
+              checked={!!ready && useStyle}
+              onChange={(e) => setStyle(e.target.checked)}
+            />{' '}
+            Use wallet style{' '}
+            {ready
+              ? '· ' + profile.closed + ' closed trades'
+              : '· analyse a wallet with 20+ closed trades below'}
+          </label>
+          <p>
+            {demo
+              ? 'Preview only. Sign in with storage enabled to save generations.'
+              : 'One saved generation per market per UTC day. New runs inherit genes from the previous candidate.'}
+          </p>
+        </details>
+        {dex && (
+          <details className="lab-rounds">
+            <summary>Solana launch watchlist</summary>
+            <Launches />
+          </details>
+        )}
+        {!dex && (
+          <Forward
+            disabled={busy}
+            scope={scope}
+            demo={demo}
+            updated={(runs, xp) => {
+              setList(runs);
+              select('');
+              setMessage('');
+              if (xp != null) onXP(xp);
+            }}
+          />
+        )}
+
+        {run && (
           <>
-            <p>Solana · 3 PumpSwap pools and 1 pump.fun curve · 08:00–24:00 UTC on the selected day</p>
+            <div className="lab-head">
+              <h2>Generation {run.record.generation}</h2>
+              <span>
+                {date(run.day)} UTC ·{' '}
+                {dex
+                  ? 'Research replay · unranked'
+                  : run.status === 'limited-sample'
+                    ? 'Insufficient data or stale marks · unranked'
+                    : run.status === 'passed-paper-holdout'
+                      ? 'Passed paper holdout'
+                      : 'Not validated'}
+                {!demo && !dex && ' · +' + run.xp + ' XP'}
+              </span>
+            </div>
+            <div className="lab-metrics">
+              {[
+                ['Holdout return', pct(m.return)],
+                ['Baseline', pct(run.baseline.return)],
+                ['Drawdown', pct(m.drawdown)],
+                ['Trades', m.trades],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <small>{label}</small>
+                  <b>{value}</b>
+                </div>
+              ))}
+            </div>
             <p>
-              {run && run.quote !== 'SOL'
-                ? 'Legacy replay uses SOL pools converted to USDC at each minute.'
-                : 'Pool prices and paper orders use native SOL.'}{' '}
-              Entry signals use the close’s position within the candle range. Fees are modeled at 2% round
-              trip plus estimated impact.
+              Validation {pct(run.validation.return)} · {run.rounds} rounds ·{' '}
+              {run.prior.observed.length ? 'Wallet prior' : 'Default prior'} · No live execution
             </p>
+            {run.lesson && (
+              <details className="lesson" open>
+                <summary>
+                  Learning from losses ·{' '}
+                  {run.lesson.accepted
+                    ? 'Tested a new filter'
+                    : run.lesson.skip
+                      ? 'Filter rejected'
+                      : 'Insufficient evidence'}
+                </summary>
+                <p>
+                  Training trades grouped by where the signal candle closed within its range. Threshold{' '}
+                  {pct(run.lesson.threshold)}. Returns include estimated costs.
+                </p>
+                {run.lesson.evidence.map((g) => (
+                  <p key={g.label}>
+                    {g.label} · {g.losses} losses / {g.count} trades · {g.count ? pct(g.mean) : '—'} mean
+                    return per trade
+                  </p>
+                ))}
+                {run.lesson.skip && (
+                  <p>
+                    Proposed exclusion · {run.lesson.skip}.{' '}
+                    {run.lesson.result
+                      ? 'Separate holdout return ' +
+                        pct(run.lesson.result.return) +
+                        ' over ' +
+                        run.lesson.result.trades +
+                        ' trades.'
+                      : 'Validation did not justify the change. Original rules retained.'}
+                  </p>
+                )}
+              </details>
+            )}
+            {run.assisted && <p>Four of 32 initial strategies used community averages.</p>}
+            {run.memoryGeneration && (
+              <p>Forward-tested memory · G{run.memoryGeneration} seeded four strategies.</p>
+            )}
+            {dex && run.sources && (
+              <div className="lab-metrics">
+                {run.sources.map((p) => (
+                  <div key={p.pool}>
+                    <small>
+                      {p.venue} · {p.bars} bars
+                    </small>
+                    <b>
+                      <PoolLink pool={p} />
+                    </b>
+                    <small>{run.counts[p.pool] ?? 0} test trades</small>
+                  </div>
+                ))}
+              </div>
+            )}
+            {meme && (
+              <div className="lab-metrics">
+                {['WIF', 'BONK', 'PENGU', 'TRUMP'].map((token) => (
+                  <div key={token}>
+                    <small>{token}/USDC</small>
+                    <b>{run.counts[token + 'USDC'] ?? 0} trades</b>
+                  </div>
+                ))}
+              </div>
+            )}
             <p>
-              Research only · Pools are selected retrospectively by recent activity. No XP or leaderboard
-              placement.
+              Skipped entries without volume · {run.unfilled} &nbsp; Stale exit marks · {run.stale} candidate,{' '}
+              {run.baselineStale} baseline
             </p>
-          </>
-        ) : (
-          <>
-            <p>
-              Binance spot ·{' '}
-              {meme ? 'WIF, BONK, PENGU, TRUMP / USDC · 5 min candles' : 'SOL / USDC · 1 min candles'}
-            </p>
-            <p>
-              {meme
-                ? 'Three complete UTC days. One day each for training, validation and testing. Up to four simultaneous positions.'
-                : 'Last complete UTC day. 216 training, 72 validation and 72 test episodes.'}
-            </p>
+            <details className="lab-rounds">
+              <summary>Selection history · {run.rounds} rounds</summary>
+              <p>
+                Scores use log return minus twice the maximum drawdown. Higher is better. The final holdout is
+                excluded from selection.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Round</th>
+                    <th>Top training score</th>
+                    <th>Best validation so far</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {run.trace.map((row) => (
+                    <tr key={row.round}>
+                      <td>{row.round}</td>
+                      <td>{row.train.toFixed(5)}</td>
+                      <td>{row.validation?.toFixed(5) ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+            {!archiveRun && list.length > 1 && (
+              <div className="lab-history">
+                {[...list].reverse().map((r) => (
+                  <button
+                    key={r.record.id}
+                    aria-pressed={r === run}
+                    className="ghost sm"
+                    onClick={() => select(r.record.id)}
+                  >
+                    G{r.record.generation} · {date(r.day)}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
-        <p>
-          32 strategies · 8 rounds · 5% equity per position ·{' '}
-          {dex && (!run || run.quote === 'SOL') ? '0.05 SOL' : '5 USDC'} reference order
-          {!dex && ' · 0.2% round trip plus estimated impact'}
-        </p>
-        <label>
-          <input
-            type="checkbox"
-            disabled={!ready || busy}
-            checked={!!ready && useStyle}
-            onChange={(e) => setStyle(e.target.checked)}
-          />{' '}
-          Use wallet style{' '}
-          {ready
-            ? '· ' + profile.closed + ' closed trades'
-            : '· analyse a wallet with 20+ closed trades below'}
-        </label>
-        <p>
-          {demo
-            ? 'Preview only. Sign in with storage enabled to save generations.'
-            : 'One saved generation per market per UTC day. New runs inherit genes from the previous candidate.'}
-        </p>
       </details>
-      {dex && (
-        <details className="lab-rounds">
-          <summary>Solana launch watchlist</summary>
-          <Launches />
-        </details>
-      )}
-      {!dex && (
-        <Forward
-          disabled={busy}
-          scope={scope}
-          demo={demo}
-          updated={(runs, xp) => {
-            setList(runs);
-            select('');
-            setMessage('');
-            if (xp != null) onXP(xp);
-          }}
-        />
-      )}
-
-      {run && (
-        <>
-          <div className="lab-head">
-            <h2>Generation {run.record.generation}</h2>
-            <span>
-              {date(run.day)} UTC ·{' '}
-              {dex
-                ? 'Research replay · unranked'
-                : run.status === 'limited-sample'
-                  ? 'Insufficient data or stale marks · unranked'
-                  : run.status === 'passed-paper-holdout'
-                    ? 'Passed paper holdout'
-                    : 'Not validated'}
-              {!demo && !dex && ' · +' + run.xp + ' XP'}
-            </span>
-          </div>
-          <div className="lab-metrics">
-            {[
-              ['Holdout return', pct(m.return)],
-              ['Baseline', pct(run.baseline.return)],
-              ['Drawdown', pct(m.drawdown)],
-              ['Trades', m.trades],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <small>{label}</small>
-                <b>{value}</b>
-              </div>
-            ))}
-          </div>
-          <p>
-            Validation {pct(run.validation.return)} · {run.rounds} rounds ·{' '}
-            {run.prior.observed.length ? 'Wallet prior' : 'Default prior'} · No live execution
-          </p>
-          {run.lesson && (
-            <details className="lesson" open>
-              <summary>
-                Learning from losses ·{' '}
-                {run.lesson.accepted
-                  ? 'Tested a new filter'
-                  : run.lesson.skip
-                    ? 'Filter rejected'
-                    : 'Insufficient evidence'}
-              </summary>
-              <p>
-                Training trades grouped by where the signal candle closed within its range. Threshold{' '}
-                {pct(run.lesson.threshold)}. Returns include estimated costs.
-              </p>
-              {run.lesson.evidence.map((g) => (
-                <p key={g.label}>
-                  {g.label} · {g.losses} losses / {g.count} trades · {g.count ? pct(g.mean) : '—'} mean return
-                  per trade
-                </p>
-              ))}
-              {run.lesson.skip && (
-                <p>
-                  Proposed exclusion · {run.lesson.skip}.{' '}
-                  {run.lesson.result
-                    ? 'Separate holdout return ' +
-                      pct(run.lesson.result.return) +
-                      ' over ' +
-                      run.lesson.result.trades +
-                      ' trades.'
-                    : 'Validation did not justify the change. Original rules retained.'}
-                </p>
-              )}
-            </details>
-          )}
-          {run.assisted && <p>Four of 32 initial strategies used community averages.</p>}
-          {run.memoryGeneration && (
-            <p>Forward-tested memory · G{run.memoryGeneration} seeded four strategies.</p>
-          )}
-          {dex && run.sources && (
-            <div className="lab-metrics">
-              {run.sources.map((p) => (
-                <div key={p.pool}>
-                  <small>
-                    {p.venue} · {p.bars} bars
-                  </small>
-                  <b>
-                    <PoolLink pool={p} />
-                  </b>
-                  <small>{run.counts[p.pool] ?? 0} test trades</small>
-                </div>
-              ))}
-            </div>
-          )}
-          {meme && (
-            <div className="lab-metrics">
-              {['WIF', 'BONK', 'PENGU', 'TRUMP'].map((token) => (
-                <div key={token}>
-                  <small>{token}/USDC</small>
-                  <b>{run.counts[token + 'USDC'] ?? 0} trades</b>
-                </div>
-              ))}
-            </div>
-          )}
-          <p>
-            Skipped entries without volume · {run.unfilled} &nbsp; Stale exit marks · {run.stale} candidate,{' '}
-            {run.baselineStale} baseline
-          </p>
-          <details className="lab-rounds">
-            <summary>Selection history · {run.rounds} rounds</summary>
-            <p>
-              Scores use log return minus twice the maximum drawdown. Higher is better. The final holdout is
-              excluded from selection.
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Round</th>
-                  <th>Top training score</th>
-                  <th>Best validation so far</th>
-                </tr>
-              </thead>
-              <tbody>
-                {run.trace.map((row) => (
-                  <tr key={row.round}>
-                    <td>{row.round}</td>
-                    <td>{row.train.toFixed(5)}</td>
-                    <td>{row.validation?.toFixed(5) ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-          {!archiveRun && list.length > 1 && (
-            <div className="lab-history">
-              {[...list].reverse().map((r) => (
-                <button
-                  key={r.record.id}
-                  aria-pressed={r === run}
-                  className="ghost sm"
-                  onClick={() => select(r.record.id)}
-                >
-                  G{r.record.generation} · {date(r.day)}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
     </section>
   );
 }
