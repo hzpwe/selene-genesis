@@ -58,7 +58,7 @@ export default function Fingerprint({ genes }: { genes?: Genes }) {
       ctx.lineWidth = Math.max(0.0018, 1.05 / scale);
       paths.forEach((path, i) => {
         const opacity = 0.43 + 0.32 * Math.sin((i * tau) / lines);
-        ctx.strokeStyle = 'rgba(255,98,9,' + opacity + ')';
+        ctx.strokeStyle = 'rgba(111,95,246,' + opacity + ')';
         ctx.beginPath();
         for (let j = 0; j < path.length; j += 3) {
           const x = path[j],
