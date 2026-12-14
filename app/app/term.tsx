@@ -250,7 +250,9 @@ export type Prof = { slip: number; prio: number; tip: number; mev: boolean };
 const DPROF: Prof[] = [{ slip: 15, prio: .001, tip: .0005, mev: true }, { slip: 25, prio: .003, tip: .001, mev: true }, { slip: 10, prio: .0005, tip: 0, mev: false }];
 const rd = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const wr = (k: string, v: any) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-export function tradeProfile(): Prof { if (typeof window === 'undefined') return DPROF[0]; const ps = rd<Prof[]>('selene:prof', DPROF), i = rd<number>('selene:prof:i', 0); return ps[i] || DPROF[0]; }
+export function tradeProfile(): Prof { if (typeof window === 'undefined') return DPROF[0]; const saved = rd<Prof|null>('selene:execution:v1',null);
+ if(saved && [saved.slip,saved.prio,saved.tip].every(v=>Number.isFinite(v)&&v>=0) && saved.slip<=100 && saved.prio<=1 && saved.tip<=1)return saved;
+ const ps = rd<Prof[]>('selene:prof', DPROF), i = rd<number>('selene:prof:i', 0); return ps[i] || DPROF[0]; }
 export const autoExit = () => typeof window === 'undefined' ? true : rd<boolean>('selene:autoexit', true);
 // A preset button you can rename: double-click (or the pencil) turns it into an input
 function Preset({ v, on, onPick, onEdit, cls, suf = '' }: { v: number; on?: boolean; onPick: () => void; onEdit: (n: number) => void; cls?: string; suf?: string }) {

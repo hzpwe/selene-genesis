@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import bs58 from 'bs58';
 import dynamic from 'next/dynamic';
 const Practice = dynamic(() => import('./practice'));
+import Execution from './execution';
 import Brain from './brain';
 import WavePattern from '@/components/ui/wave-pattern';
 import Spotlight from '@/components/ui/spotlight';
@@ -862,12 +863,12 @@ function Dashboard({
         <>
           <div className="modebar">
             <button aria-pressed={!practice} onClick={() => setPractice(false)}>
-              {live.hasRelay ? 'New pairs' : 'Live feed · Offline'}
+              {live.hasRelay ? 'New pairs' : 'New pairs · Offline'}
             </button>
             <button aria-pressed={practice} onClick={() => setPractice(true)}>
               Practice · 13 Dec
             </button>
-            <small>Simulated orders</small>
+            <Execution practice={practice}/>
           </div>
           <div hidden={!practice}>{practice && <Practice />}</div>
           {!practice && (

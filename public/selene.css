@@ -1148,3 +1148,23 @@ body .lb .lb-head h2 {
   color: #c0b9da;
   margin: 12px 0;
 }
+.modebar{justify-content:flex-start!important;flex-wrap:wrap;font-size:13px}
+.execbar,.execrow,.slips{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.execbar{margin-left:auto}
+.execbar button{background:#121219;border:1px solid #343141;color:#ccc9dd}
+.execbar b,.execbar span{color:#cbbaff}
+.execdialog{color:#f8f6ff;background:linear-gradient(140deg,#1d1b2b,#0d0e16 52%);border:1px solid #474259;border-radius:20px;margin:auto;padding:26px;width:min(440px,94vw);max-height:92dvh;box-shadow:0 20px 90px #000b;font:15px/1.45 Onest,system-ui}
+.execdialog::backdrop{background:#03030abf;backdrop-filter:blur(7px)}
+.execdialog h2{font-size:26px;font-weight:500;letter-spacing:-.04em;margin:0}
+.execdialog p{font-size:13px;color:#b9b5cd;margin:12px 0}
+.execdialog label{margin:12px 0;display:flex;align-items:center;justify-content:space-between}
+.execdialog label:has(input[type=password]){display:block}
+.execdialog label span{display:flex;align-items:center;width:47%;gap:8px;font-size:12px}
+.execdialog input{width:100%;min-width:0;background:#090911;color:white;border:1px solid #343244;padding:11px;border-radius:8px;font:15px monospace}
+.execdialog input[type=password]{margin-top:8px}
+.execdialog .saveexec{width:100%;background:#c2afff;color:#151126;font-weight:650;padding:14px}
+.slips button{flex:1;padding:9px 2px}
+.execdialog button:hover{border-color:#bca2ff}
+.sim aside,.sim section,.dash.pro .ticket{background:linear-gradient(155deg,#15151f,#0a0a11);border:1px solid #2d2b3c;border-radius:12px}
+.sim .buy,.ticket .submit{background:linear-gradient(105deg,#af9aff,#93def4);color:#110f1c}
+@media(max-width:740px){.execbar{width:100%;margin:0}.modebar{gap:6px!important}.modebar>button,.execbar>button{flex:1;font-size:12px;padding:9px 5px}.execbar .feeedit{display:none}.execdialog{padding:18px}}
