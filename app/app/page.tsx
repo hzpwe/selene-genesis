@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import bs58 from 'bs58';
+import dynamic from 'next/dynamic';
+const Practice = dynamic(() => import('./practice'));
 import Brain from './brain';
 import WavePattern from '@/components/ui/wave-pattern';
 import Spotlight from '@/components/ui/spotlight';
@@ -10,6 +12,7 @@ import Genesis from './genesis';
 import { NAME, NAME_RU } from '@/lib/brand';
 import { setVoice, voiceOn, startVoice, voiceFromLog } from '@/lib/voice';
 import Bubbles from './bubbles';
+import {freshPair} from '@/relay/evolution/launch-window.mjs';
 import { Feed, Chart as TxChart, TradePanel, Toasts, k$, tradeProfile, autoExit } from './term';
 import { Quiz, Advice, Tour, AskChat, quizTips, type Tip } from './onboard';
 import Agent, { Leaderboard, NameAgent, LevelBadge, type AgentRow, type WalletInfo } from './agent';
@@ -139,7 +142,7 @@ export default function Page() {
         loginMethods: ['google', 'twitter', 'wallet'],
         appearance: {
           theme: 'dark',
-          accentColor: '#FF751C',
+          accentColor: '#b5a2ff',
           walletChainType: 'solana-only',
           landingHeader: 'Enter SELENE',
           loginMessage: 'Your agent is waiting.',
@@ -574,6 +577,7 @@ function Dashboard({
 }) {
   const s = st.s;
   const [profile, setProfile] = useState<any>(null);
+  const [practice, setPractice] = useState(pk === 'demo');
   const [tab, setTab] = useState<'trade' | 'agent' | 'board'>(() => {
     const value = new URLSearchParams(location.search).get('tab');
     return value === 'agent' || value === 'board' ? value : 'trade';
@@ -728,7 +732,14 @@ function Dashboard({
   function buyNow(mint: string, size: number) {
     const t = live.toks.get(mint),
       usd = solRef.current || live.solUsd;
-    if (!t || !t.pu || Date.now() - t.last > 30000 || !usd || !(size > 0) || !Number.isFinite(size)) return;
+    if (!t || !t.pu || Date.now() - t.last > 30000 || !usd || !(size > 0) || !Number.isFinite(size)) {
+      upd((x) => log(x, 'core', 'Order rejected. Check size and wait for a fresh price.', 'bad'));
+      return;
+    }
+    if (!freshPair(t.mig ?? t.born, Date.now()) || t.custom) {
+      upd((x) => log(x, "core", "Entry closed. Only SOL pairs in their first hour qualify.", "bad"));
+      return;
+    }
     const p = pairOf(t, usd);
     live.keep.add(mint);
     const pf = tradeProfile(),
@@ -846,7 +857,7 @@ function Dashboard({
         </nav>
         <span className="sp" />
         <VoiceBtn />
-        {tab === 'trade' && (
+        {tab === 'trade' && !practice && (
           <>
             <span className="tx-stat">
               <i className={live.up ? '' : 'off'} />
@@ -871,7 +882,7 @@ function Dashboard({
             </small>
           </div>
         </div>
-        {tab === 'trade' && (
+        {tab === 'trade' && !practice && (
           <>
             <span className="tx-pill">
               <span className="m">PnL</span>
@@ -909,29 +920,42 @@ function Dashboard({
         </button>
       </header>
       {tab === 'trade' ? (
-        <div className="tx-grid" key="t">
-          <Feed
-            sel={selMint}
-            onPick={setSelMint}
-            held={st.pos.map((p) => p.mint)}
-            quick={quick}
-            onQuick={setQuick}
-            onBuy={buyNow}
-          />
-          <TxChart mint={selMint} entry={posOf?.entry} />
-          <TradePanel
-            mint={selMint}
-            pos={posOf}
-            settings={s}
-            paused={st.paused}
-            onBuy={buyNow}
-            onSell={sellPart}
-            onToggle={toggle}
-            onEdit={() => setTab('agent')}
-          >
-            <Bubbles mint={selMint} />
-          </TradePanel>
-        </div>
+        <>
+          <div className="modebar">
+            <button aria-pressed={practice} onClick={() => setPractice(true)}>
+              Archive · Paper
+            </button>
+            <button aria-pressed={!practice} onClick={() => setPractice(false)}>
+              Live feed · Paper
+            </button>
+          </div>
+          <div hidden={!practice}>{practice && <Practice />}</div>
+          {!practice && (
+            <div className="tx-grid" key="t">
+              <Feed
+                sel={selMint}
+                onPick={setSelMint}
+                held={st.pos.map((p) => p.mint)}
+                quick={quick}
+                onQuick={setQuick}
+                onBuy={buyNow}
+              />
+              <TxChart mint={selMint} entry={posOf?.entry} />
+              <TradePanel
+                mint={selMint}
+                pos={posOf}
+                settings={s}
+                paused={st.paused}
+                onBuy={buyNow}
+                onSell={sellPart}
+                onToggle={toggle}
+                onEdit={() => setTab('agent')}
+              >
+                <Bubbles mint={selMint} />
+              </TradePanel>
+            </div>
+          )}
+        </>
       ) : tab === 'agent' ? (
         <div className="tx-agent reveal" key="lab">
           <Genesis demo={demo} onXP={onXP} profile={profile} />
@@ -956,8 +980,9 @@ function Dashboard({
         </div>
       )}
       <p className="disc">
-        Paper trading: real prices, no real money. Meme coins are extremely risky. Not financial advice. Token
-        data by CoinGecko API. SOL/USDC by Binance. Charts by TradingView.
+        Simulated orders only. Archive prices are historical. Live quotes depend on the feed. Meme coins are
+        extremely risky. Not financial advice. Token data by CoinGecko API. SOL/USDC by Binance. Charts by
+        TradingView.
       </p>
 
       {adv && (

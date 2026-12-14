@@ -61,3 +61,11 @@ The existing terminal and wallet analysis use CoinGecko where configured. Genesi
 | `/simple/price?ids=solana` | SOL/USD for P&L |
 
 The wallet profile also uses CoinGecko pool data to date each coin the wallet traded, so entry age and market cap at entry are estimates.
+
+## Archive trading and loss review
+
+Open Trading in preview mode. The practice account starts at 1,000 simulated dollars. XPAY, BEAT and TENEO have aligned four-minute opens for the last 60 slots of the 13 December archive. Orders fill at the displayed sampled price with a 1% fee per side, without depth or slippage. Leaving practice clears the book. This manual simulation is independent of Genesis performance.
+
+Genesis groups training trades by the position of the signal close within its candle, split halfway between the candidate threshold and 1. Each group needs ten observations. It tests excluding the worse negative group on validation and only reports a separate holdout if both scores exist, marks are fresh, score improves and drawdown does not increase. This diagnostic never changes the ranked strategy. The archive rejects the filter. It has no social feed, trader identities or live execution.
+
+Wallet analysis estimates closed cycles from simple SOL balance changes and a single wallet token transfer. It excludes unmatched partial positions. Limited history, fees, airdrops, transfers, same-second ordering and complex routes can distort or omit results.

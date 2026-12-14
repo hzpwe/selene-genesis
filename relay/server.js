@@ -33,6 +33,7 @@ function startNew() {
     setTimeout(() => send(ws, { command: 'message', identifier: id('OnchainNewToken'), data: JSON.stringify({ network_ids: ['solana'], event_types: ['launchpad_new', 'launchpad_graduated'], action: 'set_filter' }) }), 500);
   }, p => {
     if (p.n !== 'solana' || !/launchpad_(new|graduated)/.test(p.ty)) return;
+    if (!(Number(p.t) > 0)) return;
     const e = { k: 'token', ty: p.ty, mint: p.ta, name: p.tn, sym: p.tsy, pool: p.pa, from: p.fpa, t: (p.t || Date.now() / 1000) * 1000 };
     recent.push(e); while (recent.length && recent[0].t < Date.now() - 20 * 60000) recent.shift(); if (recent.length > 3000) recent.splice(0, 500);
     const s = JSON.stringify(e); for (const c of wss.clients) send(c, s);

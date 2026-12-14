@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { DAY, lastDay } from './market.mjs';
 
+import {freshPair} from './launch-window.mjs';
 const root = 'https://api.geckoterminal.com/api/v2/networks/solana/';
 const wsol = 'So11111111111111111111111111111111111111112';
 const address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -149,7 +150,7 @@ export function dexDataset(selected, payloads, day) {
       const s = bars.get(t),
         entry = bars.get(start),
         symbol = selected[j].pool;
-      if (!s?.volume) return { symbol, start, missing: true };
+      if (!freshPair(selected[j].created, start * 1000) || !s?.volume) return { symbol, start, missing: true };
       const flow = s.high === s.low ? 0 : (s.close - s.low) / (s.high - s.low);
       const turnover = s.volume;
       if (!entry?.volume) return { symbol, start, flow, turnover, entryVolume: 0, missing: true };

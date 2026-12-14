@@ -37,9 +37,9 @@
   font:
     500 13px Onest,
     sans-serif;
-  color: #ffa061;
-  background: #15110c;
-  border: 1px solid #674630;
+  color: #94deff;
+  background: #121321;
+  border: 1px solid #454064;
   border-radius: 6px;
   cursor: pointer;
   margin-left: auto;
@@ -68,7 +68,7 @@
   opacity: 0;
 }
 .plot:focus-within {
-  outline: 1px dashed #ff7b32;
+  outline: 1px dashed #bcaaff;
   outline-offset: 3px;
 }
 .plot .tick {
