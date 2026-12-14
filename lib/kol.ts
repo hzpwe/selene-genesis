@@ -1,0 +1,64 @@
+// Wallets Whale follows: when they buy a fresh coin it is a signal, when they sell it is a veto.
+export const KOL = new Set<string>([
+  'AYJpzbc4QiTvkq7zzppPVEyxwR327XoFiC43WCQTDDia',
+  'EeXvxkcGqMDZeTaVeawzxm9mbzZwqDUMmfG3bF7uzumH',
+  '6KR7SorsUQtNH6CB6JpAnWCAKeTysa95iyXeWihdNeGT',
+  '78N177fzNJpp8pG49xDv1efYcTMSzo9tPTKEA9mAVkh2',
+  '4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9',
+  'BJXjRq566xt66pcxCmCMLPSuNxyUpPNBdJGP56S7fMda',
+]);
+
+// Optional names and photos for KOL wallets, shown on the bubble map: { address: { x: 'handle' } } uses the X avatar, or give img directly
+export const KOL_META: Record<string, { name?: string; x?: string; img?: string; ks?: boolean }> = {};
+// Snapshot of kolscan.io's public leaderboard (wallet|name), used for labels; /api/kols refreshes it when kolscan answers
+const SEED = `8deJ9xeUvXSJwicYptA9mHsU2rN2pDx37KWzkDkEXhU6|Cooker
+ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1|S
+DYAn4XpAkN5mhiXkRB7dGq4Jadnx6XYgu8L5b3WGhbrt|The Doc
+95TWoKkvv2z85EXBzd2z6NwbxH2f54AvwuCA9x3NoKep|Killua
+AEeJUPCiGR3yCoukTh1G58o4LYsUEyzrXtfmfMc2kJMX|Damian Prosalendis
+JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN|West
+CAPn1yH4oSywsxGU456jfgTrSSUidf9jgeAnHceNUJdw|cap
+FzVQSzj8JJr6WMGqbUHzx2XH1KkrfxRrRPv6WcbbZmND|DustNukes
+J23qr98GjGJJqKq9CBEnyRhHbmkaVxtTJNNxKu597wsA|gr3g
+DfMxre4cKmvogbLrPigxmibVTTQDuzjdXojWzjCXXhzj|Euris
+G3gZWqrYkNmYFKYCyfRCNtGuxdyuE2wiYKkZpiZn4WSS|Goyim
+EqiFgyNw6kgrmYstWyrP8VjKhka7XEmKTZzHSmwpr1Zb|ban
+gangJEP5geDHjPVRhDS5dTF5e6GtRvtNogMEEVs91RV|Qavec
+4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9|decu
+8274EUKEHK9t9yoNHx9BVpsk8SR8va6wg6aoAiaARBMC|Dame
+Be24Gbf5KisDk1LcWWZsBn8dvB816By7YzYF5zWZnRR6|Chairman
+BCnqsPEtA1TkgednYEebRpkmwFRJDCjMQcKZMMtEdArc|kreo
+GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65|Latuche
+4Be9CvxqHW6BYiRAxW9Q3xu1ycTMWaL5z8NX4HR3ha7t|Mitch
+3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei|Sebastian
+4BdKaxN8G6ka4GYtQQWk4G4dZRUTX2vQH9GcXdBREFUk|Jijo
+862TYSvRYoiHAK3F3WwTRYAfuGiQaGdxedN9AGvRGWo2|Wugi
+69z4qTgQ5DBRTJvnQzx2h8jZhNsv5UgADotEwwKUm2JS|King
+719sfKUjiMThumTt2u39VMGn612BZyCcwbM5Pe8SqFYz|Fashr
+ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT|trunoest
+AGqjivJr1dSv73TVUvdtqAwogzmThzvYMVXjGWg2FYLm|noob mini
+Cv5GgkpXvtXcsrMcKCJvx46BpMjiM61mpPU1j8RbbbVL|R4
+G6fUXjMKPJzCY1rveAE6Qm7wy5U3vZgKDJmN1VPAdiZC|clukz
+A4KxLRntS2V6giboMyfDtwoysmsKPaz8Juw6CwHYxVXn|leviilol
+DKgvpfttzmJqZXdavDwTxwSVkajibjzJnN2FA99dyciK|ROWDY
+BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd|dv
+3H9LVHarjBoZ2YPEsgFbVD1zuERCGwfp4AeyHoHsFSEC|JADAWGS
+DrJ6SnDXkEsPeGdmSs93v5rwWumv5QMvAGSZjAyWSd5o|Iced
+G5nxEXuFMfV74DSnsrSatqCW32F34XUnBeq3PfDS7w5E|Profit
+99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs|Coler
+BTeqNydtKyDaSxQNRm8ByaUDPK3cpQ1FsXMtaF1Hfaom|FINN
+GDoG4tdbx8qkpECQKF5MebbEDpFJn6H739psqgoTG3aN|crayohla
+ATpSExwhE2x1H7rv6Uoi4TJdzGz15LjDXNzhV6pjDVYi|merky
+Ab2baaggUWJMsVUtCvpRjq6iBRDk2Lxr5qzicHueHxM1|leyko
+BtMBMPkoNbnLF9Xn552guQq528KKXcsNBNNBre3oaQtr|Letterbomb
+7Js5gmq57y9jG2sseKrAeJt3vbncSWSFFHDEsyJDnyVm|Yami
+HwRnKq7RPtKHvX9wyHsc1zvfHtGjPQa5tyZtGtbvfXE|Jay
+3JD7zrZVXfGozgaSrnn3GzAcGsHCM5ATazX8EqwJqZWY|Prop
+8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5|Daumen
+71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ|Ramset
+215nhcAHjQQGgwpQSJQ7zR26etbjjtVdW74NLzwEgQjP|OGAntD
+4ESzFZUWUdr2GsgHBVeQKuzAmBWS5sRSaXw6PZH2EAau|dash
+EjtQrPTbcMevStBkpnjsH23NfUCMhGHusTYsHuGVQZp2|Zef
+78N177fzNJpp8pG49xDv1efYcTMSzo9tPTKEA9mAVkh2|Sheep
+EgjCS3ULUCU5JN83XumirPr6171zvN5i6wc12SDiVGX3|Legend`;
+for (const l of SEED.split('\n')) { const [w, name] = l.split('|'); if (w && name) KOL_META[w] = { name, ks: true }; }

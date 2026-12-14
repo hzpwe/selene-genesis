@@ -1,0 +1,215 @@
+import { createHash } from 'node:crypto';
+import { DAY, lastDay } from './market.mjs';
+
+const root = 'https://api.geckoterminal.com/api/v2/networks/solana/';
+const wsol = 'So11111111111111111111111111111111111111112';
+const address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const token = (r, key) => r?.relationships?.[key]?.data?.id?.match(/^solana_(.+)$/)?.[1];
+const cached = new Map();
+let queue = Promise.resolve(),
+  nextRequest = 0,
+  blockedUntil = 0;
+export class RateLimit extends Error {}
+async function read(path, request, ttl) {
+  const prev = cached.get(path);
+  if (request === fetch && prev?.expires > Date.now()) return prev.promise;
+  const download = async () => {
+    if (request === fetch) {
+      if (Date.now() < blockedUntil) throw new RateLimit();
+      const wait = nextRequest - Date.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      nextRequest = Date.now() + 2200;
+    }
+    const key = process.env.COINGECKO_PLAN === 'demo' && process.env.COINGECKO_API_KEY;
+    const base = key ? 'https://api.coingecko.com/api/v3/onchain/networks/solana/' : root;
+    const r = await request(base + path, {
+      headers: key ? { 'x-cg-demo-api-key': key } : {},
+      next: { revalidate: ttl / 1000 },
+      signal: AbortSignal.timeout(6500),
+    });
+    if (r.status === 429) {
+      const retry = r.headers.get('retry-after');
+      const delay = Number(retry) * 1000 || Date.parse(retry) - Date.now() || 60000;
+      if (request === fetch) blockedUntil = Date.now() + Math.max(60000, delay);
+      throw new RateLimit();
+    }
+    if (!r.ok) throw Error('DEX data unavailable');
+    return r.json();
+  };
+  if (request !== fetch) return download();
+  const promise = queue.then(download);
+  queue = promise.then(
+    () => {},
+    () => {},
+  );
+  if (cached.size >= 24) cached.delete(cached.keys().next().value);
+  cached.set(path, { expires: Date.now() + ttl, promise });
+  try {
+    return await promise;
+  } catch (error) {
+    if (cached.get(path)?.promise === promise) cached.delete(path);
+    throw error;
+  }
+}
+
+export function pools(payload, venue, until) {
+  if (!Array.isArray(payload?.data)) throw Error('Missing pool list');
+  return payload.data.flatMap((r) => {
+    const a = r?.attributes,
+      mint = token(r, 'base_token'),
+      pool = a?.address,
+      created = Date.parse(a?.pool_created_at);
+    if (
+      r?.relationships?.dex?.data?.id !== venue ||
+      token(r, 'quote_token') !== wsol ||
+      !address.test(pool ?? '') ||
+      !address.test(mint ?? '') ||
+      !Number.isFinite(created) ||
+      created > until
+    )
+      return [];
+    if (venue === 'pumpswap' && !mint.endsWith('pump')) return [];
+    const name =
+      String(a.name ?? '')
+        .split(' / ')[0]
+        .replace(/[^a-zA-Z0-9._$-]/g, '')
+        .slice(0, 20) || mint.slice(0, 6);
+    const volume = Number(a.volume_usd?.h24);
+    return [{ name, mint, pool, venue, created, volume: Number.isFinite(volume) && volume > 0 ? volume : 0 }];
+  });
+}
+
+export async function launches(request = fetch) {
+  const payload = await read('new_pools', request, 300000);
+  const now = Date.now();
+  return pools(payload, 'pump-fun', now)
+    .filter((p) => now - p.created < 3600000)
+    .sort((a, b) => b.created - a.created)
+    .slice(0, 8);
+}
+
+export function selectPools(swap, curve, day) {
+  const until = day + DAY - 4 * 3600000;
+  const chosen = [];
+  for (const [venue, list, limit] of [
+    ['pumpswap', swap, 3],
+    ['pump-fun', curve, 1],
+  ]) {
+    const ranked = pools(list, venue, until)
+      .filter((p) => p.volume > 0 && p.created >= day - 6 * DAY)
+      .sort((a, b) => b.volume - a.volume || a.pool.localeCompare(b.pool));
+    for (const item of ranked) {
+      if (chosen.filter((p) => p.venue === venue).length >= limit) break;
+      if (!chosen.some((p) => p.mint === item.mint || p.pool === item.pool)) chosen.push(item);
+    }
+  }
+  if (chosen.length !== 4) throw Error('Not enough distinct recent pools');
+  return chosen;
+}
+
+function series(pool, payload, from, to) {
+  const rows = payload?.data?.attributes?.ohlcv_list;
+  if (
+    payload?.meta?.base?.address !== pool.mint ||
+    payload?.meta?.quote?.address !== wsol ||
+    !Array.isArray(rows)
+  )
+    throw Error('Wrong pool candles');
+  const bars = new Map();
+  for (const row of rows) {
+    if (!Array.isArray(row)) throw Error('Malformed candle');
+    const [t, open, high, low, close, volume] = row;
+    if (!Number.isSafeInteger(t) || t % 60) throw Error('Invalid timestamp');
+    if (t < from || t >= to || t * 1000 < pool.created) continue;
+    if (
+      bars.has(t) ||
+      ![open, high, low, close, volume].every(Number.isFinite) ||
+      low <= 0 ||
+      high < Math.max(open, close) ||
+      low > Math.min(open, close) ||
+      volume < 0
+    )
+      throw Error('Invalid DEX candle');
+    bars.set(t, { open, high, low, close, volume });
+  }
+  if (!bars.size) throw Error('Empty DEX window');
+  return bars;
+}
+
+// Native OHLCV has no taker-side field. Close location is a separate momentum feature.
+export function dexDataset(selected, payloads, day) {
+  if (selected.length !== 4 || !Number.isSafeInteger(day) || day % DAY) throw Error('Incomplete DEX inputs');
+  const to = (day + DAY) / 1000,
+    from = to - 960 * 60;
+  const maps = selected.map((pool, i) => series(pool, payloads[i], from, to));
+  const episodes = [];
+  for (let t = from; t < to; t += 240) {
+    const start = t + 60;
+    const legs = maps.map((bars, j) => {
+      const s = bars.get(t),
+        entry = bars.get(start),
+        symbol = selected[j].pool;
+      if (!s?.volume) return { symbol, start, missing: true };
+      const flow = s.high === s.low ? 0 : (s.close - s.low) / (s.high - s.low);
+      const turnover = s.volume;
+      if (!entry?.volume) return { symbol, start, flow, turnover, entryVolume: 0, missing: true };
+      const path = [{ t: 0, price: entry.open }];
+      for (let k = 1; k <= 3; k++) {
+        const bar = bars.get(t + 60 * k);
+        const volume = bar?.volume ?? 0;
+        path.push({
+          t: 60 * k,
+          volume,
+          price: volume ? bar.close : path.at(-1).price,
+        });
+      }
+      return { symbol, start, flow, turnover, entryVolume: entry.volume, path };
+    });
+    episodes.push({ start, legs, dex: true, quote: 'SOL' });
+  }
+  const sources = selected.map(({ name, mint, pool, venue, created }, i) => ({
+    name,
+    mint,
+    pool,
+    venue,
+    created,
+    bars: maps[i].size,
+  }));
+  const id = createHash('sha256')
+    .update(JSON.stringify(['dex-sol-v2', day, sources, episodes]))
+    .digest('hex');
+  return { scope: 'dex', quote: 'SOL', day, sources, episodes, id };
+}
+let pending;
+export async function dexMarket(day = lastDay(), request = fetch) {
+  if (request === fetch && pending?.day === day && pending.until > Date.now()) return pending.promise;
+  const promise = (async () => {
+    const [swap, curve] = await Promise.all([
+      read('dexes/pumpswap/pools', request, 600000),
+      read('dexes/pump-fun/pools', request, 600000),
+    ]);
+    const selected = selectPools(swap, curve, day);
+    const payloads = await Promise.all(
+      selected.map((p) =>
+        read(
+          'pools/' +
+            p.pool +
+            '/ohlcv/minute?aggregate=1&limit=1000&currency=token&before_timestamp=' +
+            (day + DAY) / 1000,
+          request,
+          600000,
+        ),
+      ),
+    );
+    return dexDataset(selected, payloads, day);
+  })();
+  if (request === fetch) pending = { day, promise, until: Date.now() + 600000 };
+  try {
+    const data = await promise;
+    if (pending?.promise === promise) pending.until = day + 2 * DAY;
+    return data;
+  } catch (e) {
+    if (pending?.promise === promise) pending.until = Date.now() + 60000;
+    throw e;
+  }
+}

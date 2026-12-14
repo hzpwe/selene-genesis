@@ -1,0 +1,232 @@
+.lab {
+  padding: clamp(16px, 3vw, 34px);
+  background: radial-gradient(ellipse at top right, #31244e77, transparent 58%), #0c0c11;
+  border: 1px solid #c7b8ff29;
+  border-radius: 20px;
+  color: #edebfa;
+}
+.lab-head,
+.lab-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.lab h1 {
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  margin: 6px 0;
+}
+.lab h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+.lab p,
+.lab label,
+.lab-head span,
+.lab [role='status'] {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 10px 0;
+  color: #b9b6cb;
+}
+.lab small,
+.lab [role='status'],
+.lab-history [aria-pressed='true'] {
+  color: #ccbdff;
+}
+.lab input {
+  accent-color: #c7b8ff;
+}
+.lab-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.lab-metrics div {
+  padding: 14px;
+  background: #ffffff06;
+  border: 1px solid #ffffff0f;
+  border-radius: 12px;
+}
+.lab-metrics b {
+  display: block;
+  font: 500 clamp(16px, 2vw, 24px) monospace;
+  margin-top: 8px;
+}
+.lab-history {
+  justify-content: flex-start;
+}
+@media (max-width: 680px) {
+  .lab-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .lab-head .cta {
+    width: 100%;
+  }
+  .tx-nav button {
+    white-space: nowrap;
+  }
+}
+.dash.pro .tx-top > * {
+  flex-shrink: 0;
+}
+.dash.pro .tx-agent > * {
+  width: 100%;
+  min-width: 0;
+}
+.dash.pro .ag {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+@media (max-width: 1000px) {
+  .dash.pro .tx-top {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .dash.pro .tx-nav {
+    order: 10;
+    width: 100%;
+  }
+  .dash.pro .tx-nav button {
+    flex: 1;
+    padding: 7px 4px;
+  }
+  .dash.pro .ag {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash.pro .ag > *,
+  .dash.pro .ag-side > *,
+  .dash.pro .prof > *,
+  .dash.pro .p-addrs,
+  .dash.pro .p-addr {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .dash.pro .p-addrs input {
+    width: 0;
+    flex: 1;
+  }
+  .dash.pro .p-addrs {
+    width: 100%;
+  }
+  .dash.pro .p-teach header {
+    flex-wrap: wrap;
+  }
+  .dash.pro .prof,
+  .dash.pro .ag {
+    padding: 0;
+  }
+}
+@media (max-width: 680px) {
+  .dash.pro .tx-top > .tx-pill:not(.acc) {
+    display: none;
+  }
+  .dash.pro .tx-top .tx-icon {
+    width: 27px;
+  }
+  .dash.pro .tx-logo {
+    font-size: 12px;
+  }
+  .dash.pro .p-fields,
+  .dash.pro .p-tgrid,
+  .dash.pro .p-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash.pro .p-table {
+    overflow: auto;
+  }
+  .dash.pro .ag-stage {
+    min-height: 320px;
+  }
+  .dash.pro .tx-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lab-rounds {
+  border-top: 1px solid #ffffff12;
+  padding: 12px 0;
+  color: #ccbdff;
+}
+.lab-rounds summary {
+  cursor: pointer;
+}
+.lab-rounds table {
+  width: 100%;
+  margin-top: 8px;
+  color: #edebfa;
+  font-variant-numeric: tabular-nums;
+}
+.lab-rounds td,
+.lab-rounds th {
+  text-align: right;
+  border-bottom: 1px solid #ffffff0f;
+  padding: 6px;
+}
+.lab-rounds td:first-child,
+.lab-rounds th:first-child {
+  text-align: left;
+}
+.lab-tabs {
+  align-self: flex-start;
+  max-width: 100%;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lab-tabs button {
+  flex: 1;
+  white-space: nowrap;
+}
+.lb-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-launches {
+  border: 1px solid #c7b8ff29;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.lab-launches span {
+  display: inline-block;
+  margin: 4px 14px 4px 0;
+  color: #b9b6cb;
+}
+.lab-launches a,
+.lab-metrics a {
+  color: #ccbdff;
+  overflow-wrap: anywhere;
+}
+.lab-metrics div {
+  min-width: 0;
+}
+.lab-tabs {
+  flex-wrap: wrap !important;
+}
+@media (max-width: 680px) {
+  .lab-tabs button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .lab-tabs button:first-child {
+    flex-basis: 100%;
+  }
+}
+.lab-forward {
+  background: linear-gradient(130deg,#b38bff0e,transparent);
+  border: 1px solid #c7b8ff29;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.lab-forward .lab-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.lab-forward .lab-metrics div { padding: 10px; }
+.lab-trades { max-height: 340px; overflow: auto; }
+.lab-trades > div { padding: 12px 0; border-top: 1px solid #ffffff15; }

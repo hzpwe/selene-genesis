@@ -1,0 +1,44 @@
+{
+  "name": "selene",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "fx": "esbuild lib/fx.ts --bundle --format=iife --global-name=SeleneFX --minify --outfile=public/selene-fx.js",
+    "test": "node --test relay/evolution/*.test.mjs"
+  },
+  "dependencies": {
+    "@privy-io/react-auth": "^3.53.1",
+    "@solana-program/memo": "^0.16.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@stripe/stripe-js": "^10.5.0",
+    "bs58": "^6.0.0",
+    "jose": "^6.3.1",
+    "lightweight-charts": "^4.2.3",
+    "next": "^16.5.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "viem": {
+      "ws": "8.23.2"
+    },
+    "@reown/appkit-wallet": {
+      "zod": "4.6.7"
+    }
+  }
+}
