@@ -24,13 +24,13 @@ export async function GET(req: Request) {
       if(now>=source.created+3600000) return Response.json({error:'expired'},{status:410});
       return Response.json({...await followLaunch(source,now),provider},{headers});
     }
-    const scan=await scanLaunch();
+    const scan=await scanLaunch(undefined,undefined,params.get('wide')==='1'?24:8);
     function signed(source:unknown){
       if(!key || !source) return null;
       const body=Buffer.from(JSON.stringify(source)).toString('base64url');
       return body+'.'+sign(body,key);
     }
-    const watch=scan.watch.map(p=>({...p,ticket:signed(p)}));
+    const watch=scan.watch.map(({volume,cap,liquidity,...p})=>({...p,volume,cap,liquidity,ticket:signed(p)}));
     return Response.json({...scan,watch,provider,ticket:signed(scan.source)},{headers});
   } catch (e) {
     return Response.json({ error: e instanceof RateLimit ? 'cooldown' : 'unavailable' },

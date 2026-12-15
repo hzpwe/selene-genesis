@@ -80,7 +80,10 @@ export function pools(payload, venue, until) {
         .replace(/[^a-zA-Z0-9._$-]/g, '')
         .slice(0, 20) || mint.slice(0, 6);
     const volume = Number(a.volume_usd?.h24);
-    return [{ name, mint, pool, venue, created, volume: Number.isFinite(volume) && volume > 0 ? volume : 0 }];
+    const cap = Number(a.market_cap_usd ?? a.fdv_usd),
+      liquidity = Number(a.reserve_in_usd);
+    return [{ name, mint, pool, venue, created, volume: Number.isFinite(volume) && volume > 0 ? volume : 0,
+      cap: cap > 0 ? Math.round(cap) : null, liquidity: liquidity > 0 ? Math.round(liquidity) : null }];
   });
 }
 
@@ -227,10 +230,10 @@ export function launchMinutes(pool, payload, now) {
   return [...bars]
     .filter(([, b]) => b.volume > 0)
     .sort(([a], [b]) => a - b)
-    .map(([t, b]) => ({ t: t + 60, price: b.close, open: b.open, high: b.high, low: b.low }));
+    .map(([t, b]) => ({ t: t + 60, price: b.close, open: b.open, high: b.high, low: b.low, volume: b.volume }));
 }
 
-export async function scanLaunch(request = fetch, now = Date.now()) {
+export async function scanLaunch(request = fetch, now = Date.now(), width = 8) {
   const eligible = (payload) => ['pump-fun', 'pumpswap']
     .flatMap((venue) => pools(payload, venue, now))
     .filter((p) => freshPair(p.created, now) && p.volume > 0)
@@ -248,7 +251,8 @@ export async function scanLaunch(request = fetch, now = Date.now()) {
   // One bounded OHLCV request per scan, shared by simultaneous viewers.
   const selected = recent.find((p) => now - p.created >= 4 * 60000)
     ?? recent.find((p) => now - p.created >= 120000);
-  const watch = [...new Set([selected, ...recent])].filter(Boolean).slice(0, 8).map(({ name, pool, created, mint, venue }) => ({ name, pool, created, mint, venue }));
+  const watch = [...new Set([selected, ...recent])].filter(Boolean).slice(0, width)
+    .map(({ name, pool, created, mint, venue, volume, cap, liquidity }) => ({ name, pool, created, mint, venue, volume, cap, liquidity }));
   if (!selected) return { watch, bars: [], now };
   const { name, pool, created, venue, mint } = selected;
   const candles = await read(
