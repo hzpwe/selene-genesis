@@ -58,7 +58,12 @@ The terminal, the evolution engine, the portrait and the public training log wer
 
 ## How Solana is used
 
-Genesis filters for Solana pools quoted in wrapped SOL on PumpSwap and pump.fun. CoinGecko onchain data drives pool selection, the momentum signal, entries, exits and simulated costs. Follow pool addresses below the chart to verify sources. Fresh sessions use SOL prices. The 13 December archive preserves its original USDC conversion and shows a loss. Pool selection is retrospective. No wallet is needed for replay. Phantom authentication and wallet analysis are optional.
+- Every decision is made on live Solana data: pump.fun bonding curves and PumpSwap pools quoted in SOL, from launch to graduation. Each traded pool is linked, so results can be checked on-chain.
+- The terminal reads every swap of a followed pool with its wallet and block. From that it builds the holder bubble map, launch bundles, snipers, and the developer's trades.
+- Helius RPC reads the pump.fun bonding curve account for Mayhem mode and cashback flags, a developer's previous launches and wallet balances.
+- Wallet analysis rebuilds closed trades of any public wallet from its own swaps.
+- Sign in with a Solana wallet, or with Google, X or email and get an embedded one through Privy.
+- At level 2 a user can trade the genome's calls from their own wallet through Jupiter or Phantom. Orders are always approved by the user.
 
 ## Configuration
 
@@ -86,10 +91,10 @@ The existing terminal and wallet analysis use CoinGecko where configured. Genesi
 
 | Endpoint | Use |
 |---|---|
-| `/onchain/pools/megafilter` | Fresh Solana pools with filters (fallback discovery, liquidity map) |
+| `/onchain/pools/megafilter` | The coins the genomes trade: up to ten minutes old, $5k market cap, $2k liquidity, busiest first |
 | `/onchain/networks/solana/new_pools`, `/trending_pools`, `/onchain/pools/trending_search` | Market context, trending coins |
 | `/onchain/networks/solana/pools/{pool}/trades` | Trade history for a coin pasted by CA, whale trades |
-| `/onchain/networks/solana/pools/{pool}/ohlcv/{tf}` | Candles for the chart and the token card |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/{tf}` | One minute candles in SOL: the training tapes, every paper fill, the charts |
 | `/onchain/networks/solana/pools/multi/{pools}` | Batch prices for open positions |
 | `/onchain/networks/solana/tokens/{mint}`, `/tokens/multi/{mints}`, `/tokens/{mint}/pools`, `/tokens/{mint}/info` | Token data, pools, authorities, socials |
 | `/onchain/networks/solana/tokens/{mint}/top_holders`, `/holders_chart`, `/top_traders` | Holder concentration, holder growth, smart traders |

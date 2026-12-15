@@ -1,6 +1,6 @@
 export const metadata = {
   title: 'SELENE · Genesis Lab',
-  description: 'AI-trader for fresh Solana meme pairs',
+  description: '64 trading genomes compete on live Solana memecoins. The fittest one trades, and every mistake rewrites a gene.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

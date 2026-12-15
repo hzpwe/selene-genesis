@@ -138,6 +138,8 @@
 .gnx-lead li span { font-size: 13.5px; color: var(--dim); }
 .gnx-lead li strong { font-weight: 500; font-size: 18px; text-align: right; }
 
+:root .dash.pro .identity .prof { max-width: none; margin-inline: 0; }
+
 /* Terminal: what she is doing, and the holder map next to the order form */
 .gnx-strip { --mint: #83e5c4; --loss: #ff879d; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; min-height: 44px; padding: 6px 18px; border-bottom: 1px solid #ffffff1c; font: 14px var(--body-face); color: #bdb7ae; font-variant-numeric: tabular-nums; }
 .gnx-strip b { color: #f6f1ea; font-weight: 500; }
