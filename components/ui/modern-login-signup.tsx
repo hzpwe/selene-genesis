@@ -14,7 +14,7 @@ function DotField() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!; let raf = 0, live = true;
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+    let renderer:THREE.WebGLRenderer; try{renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });}catch{return;}
     const dpr = Math.min(2, devicePixelRatio || 1);
     renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight);
     const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -95,12 +95,12 @@ export default function ModernLoginSignup({ onGoogle, onX, onWallet, onEmail, on
   const off = !!busy;
   return (
     <div className="au">
-      <DotField />
+      <a href="/" className="return-home">← Overview</a><DotField />
       <div className="au-vignette" aria-hidden="true" />
       {stage ? <Waking stage={stage} brand={brand} /> : <div className="au-card" key={isLogin ? 'in' : 'up'}>
         <div className="au-logo" aria-hidden="true"><i /></div>
         <h1>{isLogin ? `Enter ${brand}` : 'Create your agent'}</h1>
-        <p className="au-sub">{isLogin ? 'Sign in to your cabinet.' : 'One click. A Solana wallet is created for you inside.'}</p>
+        <p className="au-sub">{isLogin ? 'Sign in to Selene.' : 'One click. A Solana wallet is created for you inside.'}</p>
         {!codeSent ? <form className="au-form" onSubmit={e => { e.preventDefault(); if (email) onEmail(email.trim()); }}>
           <input type="email" required placeholder="name@email.com" value={email} onChange={e => setEmail(e.target.value)} aria-label="Email" disabled={off} />
           <button className="au-main" disabled={off}>{busy === 'email' ? 'Sending code…' : isLogin ? 'Continue with Email' : 'Sign up with Email'}</button>
@@ -116,7 +116,7 @@ export default function ModernLoginSignup({ onGoogle, onX, onWallet, onEmail, on
         {err && <p className="au-err" role="alert">{err}</p>}
         <div className="au-switch">{isLogin ? 'New here? ' : 'Already have an agent? '}<button onClick={() => setIsLogin(!isLogin)}>{isLogin ? 'Sign up' : 'Sign in'}</button></div>
         {onDemo && <button className="au-demo" onClick={onDemo}>Try the demo without an account</button>}
-        <p className="au-foot">Paper trading: real prices, no real money. Your wallet keys stay with you.<br />Data by CoinGecko API.</p>
+        <p className="au-foot">All trades are simulated. Your wallet keys stay with you.<br />Data by CoinGecko API.</p>
       </div>}
     </div>
   );

@@ -45,7 +45,16 @@ export default function Profile({ st, pk, solUsd, onProfile, onTrade, onApply, o
 
   // Your trading: stats of the signed-in wallet's own swaps (or any wallet pasted in demo), and the settings that drive Selene
   const [addr, setAddr] = useState(pk !== 'demo' ? pk : ''), [ts, setTs] = useState<any>(null), [busy, setBusy] = useState(false), [v, setV] = useState<any>({ ...s });
-  const load = (w: string) => { if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)) return; setBusy(true); setTs(null); fetch(`/api/style?w=${w}&pages=10`).then(r => r.json()).then(j => setTs(j.ok ? j : null)).catch(() => setTs(null)).finally(() => setBusy(false)); };
+  const [notice,report]=useState('');
+  const load = (w:string)=>{
+    setTs(null);
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)){report('Enter a valid public Solana address.');return}
+    report('');setBusy(true);
+    fetch('/api/style?w='+w+'&pages=10').then(r=>r.json()).then(j=>{
+      if(!j.ok)throw Error();
+      setTs(j);
+    }).catch(()=>report('Wallet data unavailable. Try again later.')).finally(()=>setBusy(false));
+  };
   useEffect(() => { if (addr) load(addr); }, []);
   useEffect(() => { setV({ ...s }); }, [s]);
   useEffect(()=>onProfile(ts),[ts,onProfile]);
@@ -60,12 +69,12 @@ export default function Profile({ st, pk, solUsd, onProfile, onTrade, onApply, o
     <div className="prof">
       <section className="p-sec glow p-teach">
         <div className={'p-run' + (st.paused ? '' : ' on')}>
-          <button role="switch" aria-checked={!st.paused} className="p-sw" onClick={() => onToggle?.(!!st.paused)}><i /></button>
+          <button role="switch" aria-checked={!st.paused} className="p-sw" aria-label="Simulated exits" onClick={() => onToggle?.(!!st.paused)}><i /></button>
           <div><b>{st.paused ? 'Paper exits paused' : 'Paper exits enabled'}</b><small>{st.paused ? 'Enable simulated exits on manual positions.' : `By your settings: ${fmt(s.size, 2)} SOL a trade, stop −${s.stop}%, up to ${s.maxPos} positions.`}</small></div>
         </div>
-        <header><h2>Your trading</h2>
+        <header><h2>Wallet analysis</h2>
           <div className="p-addrs">{pk !== 'demo' && <button className={'ghost sm' + (addr === pk ? ' on' : '')} disabled={busy} onClick={() => { setAddr(pk); load(pk); }}>My wallet {pk.slice(0, 4)}…{pk.slice(-4)}</button>}
-            <form className="p-addr" onSubmit={e => { e.preventDefault(); load(addr); }}><input value={addr === pk ? '' : addr} onChange={e => setAddr(e.target.value.trim())} placeholder="Check any wallet: KOL, friend, yourself" aria-label="Wallet address to check" /><button className="cta sm" disabled={busy}>{busy ? 'Reading…' : 'Analyse'}</button></form></div></header>
+            <form className="p-addr" onSubmit={e => { e.preventDefault(); load(addr); }}><input value={addr === pk ? '' : addr} disabled={busy} onChange={e => {report('');setTs(null);setAddr(e.target.value.trim())}} placeholder="Public Solana address" aria-label="Wallet address to check" /><button className="cta sm" disabled={busy}>{busy ? 'Reading…' : 'Analyse'}</button></form></div></header>
         {ts && ts.closed > 0 ? <>
           <div className="p-tgrid">
             <div><small>Enters at</small><b>{sec(ts.ageMin.med)}</b><span>coin age, {sec(ts.ageMin.p25)}–{sec(ts.ageMin.p75)}</span></div>
@@ -77,11 +86,11 @@ export default function Profile({ st, pk, solUsd, onProfile, onTrade, onApply, o
           </div>
           {tips.length > 0 && <div className="p-tips"><h3>What Selene would change <button className="cta sm" onClick={() => onAdvice?.(tips, addr)}>Review and apply</button></h3>
             <ul>{tips.map((t, i) => <li key={i}><div><b>{t.title}</b><p>{t.text}</p></div>{t.patch && <button className="ghost sm" onClick={() => take(t.patch)}>Apply</button>}</li>)}</ul></div>}
-        </> : <p className="fine">{busy ? 'Reading the wallet’s trades on Solana…' : addr && addr !== pk ? 'No closed pump.fun trades found for this wallet.' : 'No closed trades in your SELENE wallet yet — it is new. Paste the wallet you trade from (Axiom, Phantom) to get advice, or take the quick quiz.'}{!(ts && ts.closed > 0) && !busy && <button className="ghost sm" style={{ marginLeft: 10 }} onClick={() => dispatchEvent(new Event('selene:quiz'))}>Take the quiz</button>}</p>}
-        <div className="p-set">
-          <div className="p-set-h"><h3>Selene’s settings</h3><span className="sp" />{ts && ts.closed > 0 && <button className="ghost sm" onClick={fit}>Fit to this wallet</button>}<button className="cta sm" disabled={FLD.some(([k])=>!Number.isFinite(v[k])||v[k]<=0)||v.stop>100||v.trail>100||v.l1p>100||v.l1x<=1||!Number.isInteger(v.maxPos)||v.size>v.budget} onClick={() => onApply?.(v)}>Save</button></div>
+        </> : <p className="fine">{notice?notice:busy ? 'Reading the wallet’s trades on Solana…' : ts && ts.closed===0 ? 'No closed pump.fun trades found for this wallet.' : 'Enter a public Solana wallet address to review trading habits, or take the quick quiz.'}{!(ts && ts.closed > 0) && !busy && <button className="ghost sm" style={{ marginLeft: 10 }} onClick={() => dispatchEvent(new Event('selene:quiz'))}>Take the quiz</button>}</p>}
+        <details className="p-set"><summary>Simulation settings</summary>
+          <div className="p-set-h"><h3>Live simulation settings</h3><span className="sp" />{ts && ts.closed > 0 && <button className="ghost sm" onClick={fit}>Fit to this wallet</button>}<button className="cta sm" disabled={FLD.some(([k])=>!Number.isFinite(v[k])||v[k]<=0)||v.stop>100||v.trail>100||v.l1p>100||v.l1x<=1||!Number.isInteger(v.maxPos)||v.size>v.budget} onClick={() => onApply?.(v)}>Save</button></div>
           <div className="p-fields">{FLD.map(([k, l, u, st]) => <label key={k} className="fld"><span>{l}</span><span className="in"><input type="number" step={st} min={0} value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: +e.target.value })} /><em>{u}</em></span></label>)}</div>
-        </div>
+        </details>
       </section>
       {/* Result and equity curve */}
       <section className="p-hero glow">

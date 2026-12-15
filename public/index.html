@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SELENE</title>
+<title>SELENE · Solana research agent</title>
+<script src="/appearance.js"></script>
+<script defer src="/filament.js"></script>
+<link rel="stylesheet" href="/finish.css">
 <meta name="claude:search" content="SELENE — An AI trader for fresh Solana meme pairs. A living iridescent portrait follows your cursor; next to it, a chat: ask her about any token by address, the market or her strategy.">
 <link rel="stylesheet" href="/selene.css">
 <link rel="preload" href="selene.jpg" as="image" fetchpriority="high">
@@ -302,6 +305,59 @@ main,nav,footer{position:relative;z-index:2}
 .w{display:inline-block}
 @media(max-width:760px){.nav ul{display:none}.nav{gap:12px}.nav .btn{padding:12px 16px;min-height:44px;font-size:14px}}
 </style>
+<style>
+.landing{--bar:68px}
+.watch{display:flex;align-items:center;gap:9px;font:500 14px var(--body-face);text-decoration:none}
+.watch::before{content:"";width:9px;height:11px;background:var(--mint);clip-path:polygon(0 0,100% 50%,0 100%)}
+.watch:hover{color:var(--mint)}
+#scenes{position:relative;background:black;scroll-margin-top:var(--bar);isolation:isolate}
+.chapter{height:calc(100svh - var(--bar));min-height:570px;position:relative;display:flex;align-items:center;
+  isolation:isolate;overflow:hidden;background:#000;scroll-margin-top:var(--bar);padding:0 6vw 68px}
+.chapter video{position:absolute;width:74%;height:100%;right:-5%;top:0;object-fit:cover;z-index:-2}
+.chapter:before{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#000 22%,#000c 38%,transparent 63%),linear-gradient(0deg,#000,transparent 23%,transparent 90%,#0008)}
+.caption{width:42%;font-family:var(--body-face)}
+.caption small{font:500 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.18em;color:var(--mint)}
+.caption h2{font:400 clamp(58px,6.6vw,120px)/.99 var(--body-face);letter-spacing:-.068em;margin:24px 0}
+.caption h2 em{font-style:normal;color:transparent;background:linear-gradient(100deg,#efcfff,#bfbaff 45%,#9cefd8);background-clip:text;-webkit-background-clip:text}
+.caption p{font-size:clamp(16px,1.3vw,21px);line-height:1.55;max-width:22em;color:#c3c4d3;margin:0 0 30px}
+.caption a{display:inline-flex;align-items:center;gap:24px;padding:13px 22px;text-decoration:none;background:var(--pearl);color:#110f19;font-weight:550;border-radius:32px;font-size:16px}
+.caption a:hover{background:var(--mint)}
+.playback,.view-mode{color:white;border:1px solid #fff5;background:#0a0a11b8;cursor:pointer;border-radius:100px;font:500 14px var(--body-face)}
+.playback{position:absolute;width:46px;height:46px;right:5vw;bottom:108px}
+.playback:hover,.view-mode:hover{border-color:var(--mint)}
+#scenes:not(.visible) .reel{visibility:hidden}
+.reel{height:88px;margin-top:-88px;position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(transparent,#000c)}
+.reel a{display:block;border:1px solid #ffffff36;overflow:hidden;border-radius:8px;opacity:.65;transition:opacity .25s,transform .25s}
+.reel a:hover,.reel a[aria-current]{opacity:1;border-color:var(--mint);transform:translateY(-4px)}
+.reel img{display:block;width:clamp(58px,6vw,96px);height:auto;aspect-ratio:1.8;object-fit:cover}
+.view-mode{position:absolute;right:5vw;padding:10px 18px}
+.gallery .chapter:not(.chosen){display:none}
+@media(min-width:861px) and (min-height:670px) and (prefers-reduced-motion:no-preference){
+  #scenes:not(.gallery) .chapter{position:sticky;top:var(--bar);box-shadow:0 -40px 70px #000b}
+}
+@media(max-width:860px){
+  .landing{--bar:94px}
+  .watch{font-size:12px;gap:5px;margin-right:15px;min-height:38px}
+  .chapter{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;min-height:630px;padding:0 6vw 90px}
+  .chapter video{position:relative;width:124vw;margin-left:-18vw;right:auto;object-fit:contain;mask-image:linear-gradient(transparent,black 13%,black 87%,transparent)}
+  .chapter:before{background:linear-gradient(0deg,black 35%,transparent 55%)}
+  .caption{width:100%;position:relative}
+  .caption h2{font-size:clamp(35px,8.5vw,56px);margin:8px 0 12px}
+  .caption h2 br{display:none}
+  .caption h2 em:before{content:" "}
+  .caption p{margin-bottom:18px;font-size:15px;max-width:30em}
+  .caption small{font-size:10px}
+  .caption a{font-size:14px;padding:11px 18px}
+  .playback{top:12px;right:4vw;width:42px;height:42px}
+  .view-mode{position:static;padding:0;width:38px;height:38px;font-size:0;flex-shrink:0}
+  .view-mode:after{font-size:18px;content:"⊞"}
+  .gallery .view-mode:after{content:"↕"}
+  .reel{height:74px;margin-top:-74px;gap:1.2vw}
+  .reel img{width:min(10.3vw,70px);height:40px}
+}
+@media(max-width:365px){.landing .nav .brand{gap:6px;font-size:13px}.watch{margin-right:8px}.landing a.entry{padding:7px 8px}}
+</style>
 <canvas id="gl" aria-hidden="true"></canvas>
 <img id="still" src="selene.jpg" alt="">
 <nav class="nav" id="nav">
@@ -313,17 +369,24 @@ main,nav,footer{position:relative;z-index:2}
     <a href="/app?preview=1&amp;tab=board">Leaders</a>
   </div>
   <span class="sp"></span>
+  <button class="tone-trigger" type="button" aria-label="Accent color" title="Accent color" aria-haspopup="dialog"></button><a class="watch" href="#scenes">Watch</a>
   <button class="voice" id="voice" type="button" hidden aria-pressed="false" title="Let Selene speak"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
   <a class="entry" href="/app">Sign in <span>↗</span></a>
 </nav>
 <main id="top">
 <section class="hero" aria-label="SELENE">
+  <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="home-art" hidden><gene-art lobes="8"></gene-art></div>
+  <div class="face-switch" aria-label="Selene views">
+    <button aria-pressed="true" data-portrait="face">Portrait</button>
+    <button aria-pressed="false" data-portrait="genes">Genome</button>
+  </div>
   <div class="side">
     <div id="lead">
-      <div class="instrument">Solana &nbsp;/&nbsp; Paper mode</div>
+      <div class="instrument">Solana &nbsp; / &nbsp; Research agent</div>
       <p class="intro-line">I’m Selene<span>.</span></p>
-      <p class="lead">Explore new Solana pairs and see how my strategy evolves.</p>
-      <div class="hero-actions"><a class="open-lab" href="/app?preview=1&amp;tab=trade">Open trading <span>↗</span></a><a href="/app?preview=1&amp;tab=agent">Evolution map ↗</a></div>
+      <p class="lead">I study the first hour of new Solana pairs. Follow my decisions or test your own with simulated SOL.</p>
+      <div class="hero-actions"><a class="open-lab" href="/app?preview=1&amp;tab=trade">Try the terminal <span>↗</span></a><a href="/app?preview=1&amp;tab=agent#evolution">Evolution map ↗</a></div>
     </div>
     <div class="chat" id="chat">
       <div class="log" id="log" aria-live="polite"></div>
@@ -342,9 +405,205 @@ main,nav,footer{position:relative;z-index:2}
   </div>
   <h1 class="word" id="word" aria-label="SELENE"><span>S</span><span>E</span><span>L</span><span>E</span><span>N</span><span>E</span></h1>
 </section>
+<section class="paths" id="explore" aria-labelledby="path-title">
+ <div class="path-head"><div><small class="instrument">Inside Selene</small><h2 id="path-title">Meet your agent<span>.</span></h2></div>
+ <a href="/app?preview=1&amp;tab=agent&amp;guide=1">Take the tour <span>↗</span></a></div>
+ <div class="path-list">
+  <a href="/app?preview=1&amp;tab=agent"><img loading="lazy" src="/s-touch.jpg" alt=""><b>01</b><div><h3>First hour <span>↗</span></h3><p>Read the candles behind each decision.</p></div></a>
+  <a href="/app?preview=1&amp;tab=agent#evolution"><gene-art lobes="7" depth=".22"></gene-art><b>02</b><div><h3>Evolution <span>↗</span></h3><p>Trace 32 strategies across eight rounds.</p></div></a>
+  <a href="/app?preview=1&amp;tab=identity"><img loading="lazy" src="/s-think.jpg" alt=""><b>03</b><div><h3>My agent <span>↗</span></h3><p>Choose a look and explore a wallet.</p></div></a>
+ </div>
+</section>
+<section id="scenes" aria-label="Selene in seven scenes">
+  <article class="chapter" id="scene-1" aria-label="New pairs">
+    <video muted playsinline loop preload="none" poster="/reach3.jpg" data-src="/reach3.mp4" aria-label="Selene · New pairs"></video>
+    <div class="caption">
+      <small>01 &nbsp; / &nbsp; New pairs</small>
+      <h2>The first<br><em>hour.</em></h2>
+      <p>Follow newly created Solana pairs from their first minutes on the market.</p>
+      <a href="/app?preview=1&amp;tab=trade">Explore pairs <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <article class="chapter" id="scene-2" aria-label="Research">
+    <video muted playsinline loop preload="none" poster="/s-reach.jpg" data-src="/s-reach.mp4" aria-label="Selene · Research"></video>
+    <div class="caption">
+      <small>02 &nbsp; / &nbsp; Research</small>
+      <h2>What’s<br><em>moving?</em></h2>
+      <p>Ask Selene what’s happening on Solana and explore the tokens she finds.</p>
+      <a href="#market">Ask about the market <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <article class="chapter" id="scene-3" aria-label="Trading">
+    <video muted playsinline loop preload="none" poster="/s-touch.jpg" data-src="/s-touch.mp4" aria-label="Selene · Trading"></video>
+    <div class="caption">
+      <small>03 &nbsp; / &nbsp; Trading</small>
+      <h2>Read the<br><em>chart.</em></h2>
+      <p>Step through a recorded launch. Try a simulated buy or sell and see how fees affect the result.</p>
+      <a href="/app?preview=1&amp;tab=trade">Open trading <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <article class="chapter" id="scene-4" aria-label="Wallet analysis">
+    <video muted playsinline loop preload="none" poster="/s-think.jpg" data-src="/s-think.mp4" aria-label="Selene · Wallet analysis"></video>
+    <div class="caption">
+      <small>04 &nbsp; / &nbsp; Wallet analysis</small>
+      <h2>Know your<br><em>habits.</em></h2>
+      <p>Paste a public Solana wallet address to explore its trading history.</p>
+      <a href="#wallet">Check a wallet <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <article class="chapter" id="scene-5" aria-label="Genesis Lab">
+    <video muted playsinline loop preload="none" poster="/s-ring.jpg" data-src="/s-ring.mp4" aria-label="Selene · Genesis Lab"></video>
+    <div class="caption">
+      <small>05 &nbsp; / &nbsp; Genesis Lab</small>
+      <h2>Trace the<br><em>evolution.</em></h2>
+      <p>Follow 32 strategies across eight rounds. Pick a node to see which rules it inherited.</p>
+      <a href="/app?preview=1&amp;tab=agent#evolution">Open evolution map <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <article class="chapter" id="scene-6" aria-label="Conversation">
+    <video muted playsinline loop preload="none" poster="/s-float.jpg" data-src="/s-float.mp4" aria-label="Selene · Conversation"></video>
+    <div class="caption">
+      <small>06 &nbsp; / &nbsp; Conversation</small>
+      <h2>Talk to<br><em>Selene.</em></h2>
+      <p>Ask a question or paste a token address. Use the microphone if your browser supports it.</p>
+      <a href="#chat">Start a chat <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <article class="chapter" id="scene-7" aria-label="Results">
+    <video muted playsinline loop preload="none" poster="/s-back.jpg" data-src="/s-back.mp4" aria-label="Selene · Results"></video>
+    <div class="caption">
+      <small>07 &nbsp; / &nbsp; Results</small>
+      <h2>How did<br><em>she do?</em></h2>
+      <p>Compare Selene with a baseline on historical data. Every result is simulated.</p>
+      <a href="/app?preview=1&amp;tab=agent">Compare results <span aria-hidden="true">↗</span></a>
+    </div>
+    <button class="playback" type="button" aria-label="Play video">▶</button>
+  </article>
+  <nav class="reel" aria-label="Choose a scene">
+    <a href="#scene-1" aria-label="New pairs"><img width="80" height="44" src="/reach3.jpg" loading="lazy" alt=""></a>
+    <a href="#scene-2" aria-label="Research"><img width="80" height="44" src="/s-reach.jpg" loading="lazy" alt=""></a>
+    <a href="#scene-3" aria-label="Trading"><img width="80" height="44" src="/s-touch.jpg" loading="lazy" alt=""></a>
+    <a href="#scene-4" aria-label="Wallet analysis"><img width="80" height="44" src="/s-think.jpg" loading="lazy" alt=""></a>
+    <a href="#scene-5" aria-label="Genesis Lab"><img width="80" height="44" src="/s-ring.jpg" loading="lazy" alt=""></a>
+    <a href="#scene-6" aria-label="Conversation"><img width="80" height="44" src="/s-float.jpg" loading="lazy" alt=""></a>
+    <a href="#scene-7" aria-label="Results"><img width="80" height="44" src="/s-back.jpg" loading="lazy" alt=""></a>
+    <button type="button" class="view-mode">Gallery</button>
+  </nav>
+</section>
 </main>
-<footer class="foot3"><span>SELENE for Long Tail: a CoinGecko API Hackathon on Solana. Data by CoinGecko API.</span><span>Meme pairs are extremely risky. This is not financial advice. <a href="/app">Cabinet</a></span></footer>
+<footer class="foot3"><span>SELENE · Long Tail on Solana · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko</a></span><span>Simulations only · <a href="#top">Back to top ↑</a></span></footer>
 
+<script>
+(() => {
+  const section = document.querySelector('#scenes');
+  const buttons = document.querySelectorAll('[data-portrait]');
+  buttons.forEach(button => button.onclick=()=>{
+    const show = button.dataset.portrait==='genes';
+    document.body.classList.toggle('show-genes',show);
+    document.querySelector('.home-art').hidden=!show;
+    buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    dispatchEvent(new Event('selene:portrait'));
+  });
+  const chapters = [...section.querySelectorAll('.chapter')];
+  const links = [...section.querySelectorAll('.reel a')];
+  const mode = section.querySelector('.view-mode');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const bar = document.querySelector('#nav');
+  let active = -1;
+  let paused = motion.matches;
+  let gallery = new URLSearchParams(location.search).get('view') === 'gallery';
+  function playback() {
+    chapters.forEach((card, i) => {
+      const video = card.querySelector('video');
+      if (i !== active || paused || document.hidden) { video.pause(); return; }
+      if (!video.src) video.src = video.dataset.src;
+      video.muted = true;
+      video.play().catch(() => { /* Keep the poster and manual play control on low power devices. */ });
+    });
+  }
+  function select(index) {
+    if (active === index) return;
+    active = index;
+    section.classList.toggle('visible',index>=0);
+    links.forEach((link,i) => {
+      if (i === index) link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    });
+    playback();
+  }
+  function update() {
+    const mid = (innerHeight + bar.offsetHeight) / 2;
+    const rect = section.getBoundingClientRect();
+    if (mid < rect.top || mid > rect.bottom) return select(-1);
+    // Stacked chapters overlap. The last visible one covers its predecessors.
+    select(chapters.findLastIndex(c => c.offsetHeight && c.getBoundingClientRect().top <= mid));
+  }
+  function show(index, scroll) {
+    section.classList.toggle('gallery', gallery);
+    mode.textContent = gallery ? 'Scroll view' : 'Gallery';
+    mode.setAttribute('aria-label',gallery ? 'Switch to scrolling' : 'Switch to gallery');
+    chapters.forEach((card,i) => card.classList.toggle('chosen', i===index));
+    if (scroll) {
+      // Sticky chapters share a screen position. Target their normal flow offsets.
+      const offset = gallery ? 0 : chapters.slice(0,index).reduce((y,c) => y+c.getBoundingClientRect().height,0);
+      window.scrollTo(0, scrollY + section.getBoundingClientRect().top + offset - bar.offsetHeight);
+    }
+    update();
+  }
+  function jump(index) {
+    show(index, true);
+    const url = new URL(location.href);
+    if (gallery) url.searchParams.set('view','gallery');
+    else url.searchParams.delete('view');
+    url.hash = chapters[index].id;
+    history.replaceState(null,'',url);
+  }
+  mode.onclick = () => { gallery = !gallery; jump(Math.max(0,active)); };
+  chapters.forEach((card,i) => {
+    const video = card.querySelector('video');
+    const button = card.querySelector('.playback');
+    function sync() {
+      button.textContent = video.paused ? '▶' : 'Ⅱ';
+      button.setAttribute('aria-label',video.paused ? 'Play video' : 'Pause video');
+    }
+    video.addEventListener('playing',sync);
+    video.addEventListener('pause',sync);
+    button.onclick = () => {
+      paused = !video.paused;
+      if (active !== i) jump(i);
+      else playback();
+    };
+    links[i].onclick = e => { e.preventDefault(); jump(i); };
+  });
+  document.querySelector('.watch').onclick = e => { e.preventDefault(); jump(0); };
+  section.querySelectorAll('.caption a[href^="#"]').forEach(link => {
+    link.onclick = e => {
+      e.preventDefault();
+      const input = document.getElementById('q');
+      window.scrollTo(0,0);
+      history.replaceState(null,'',location.pathname+location.search);
+      input.placeholder = link.hash==='#wallet' ? 'Paste a public Solana wallet address' : 'Ask, or paste a token CA';
+      if (link.hash==='#market' && !input.value) {
+        input.value = 'What’s on the market now?';
+        input.dispatchEvent(new Event('input'));
+      }
+      input.focus({preventScroll:true});
+    };
+  });
+  const start = chapters.findIndex(c => '#'+c.id===location.hash);
+  show(Math.max(0,start), start>=0);
+  window.addEventListener('scroll',update,{passive:true});
+  window.addEventListener('resize',update);
+  document.addEventListener('visibilitychange',playback);
+  motion.addEventListener('change',() => { paused=motion.matches; playback(); });
+})();
+</script>
 <script src="selene-fx.js"></script>
 <script>
 {
@@ -355,8 +614,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const R={x:0,y:0,s:1,fade:1};
 const S={ignite:1,focus:[1,1,1,1,1],think:0};
 function place(){
-  const W=innerWidth,H=innerHeight,narrow=W<860;
-  const s=narrow?Math.min(W*.97,H*.51):Math.min(H*.90,W*.53), x=narrow?(W-s)/2:(W-s)/2+W*.125, y=narrow?94:Math.max(58,H-s-H*.035);
+  const W=innerWidth,H=innerHeight,narrow=W<=860;
+  const s=narrow?Math.min(W*.97,H*.51):Math.min(H*.90,W*.53), x=narrow?(W-s)/2:(W-s)/2+W*.152, y=narrow?94:Math.max(58,H-s-H*.035);
   R.x=x;R.y=y;R.s=s;R.fade=1;
   const st=$('#still'); Object.assign(st.style,{left:x+'px',top:y+'px',width:s+'px',height:s+'px'});
 }
@@ -450,7 +709,7 @@ async function initGL(){
 
 const tipArr=new Float32Array(57);
 function resize(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;if(gl)gl.viewport(0,0,cv.width,cv.height);place();}
-addEventListener('resize',resize);
+addEventListener('resize',()=>{resize();if(reduce && U)requestAnimationFrame(frame)});
 const IRIS=[[.344,.4335],[.5994,.451]];
 const LIVE={g:[[0,0],[0,0]],g4:new Float32Array(4),blink:0,bt:0,nextBlink:2.8,dbl:false,head:[0,0],att:0,
   px:0,py:0,moved:-1e9,micro:[0,0],nextMicro:1,wander:null,nextWander:0,look:null};
@@ -474,7 +733,14 @@ function live(t,dt){ const L=LIVE, now=performance.now()/1000, fx=R.x+.47*R.s, f
     if(x>=1){ L.bt=0; L.blink=0; L.nextBlink=L.dbl?t+.08:t+2.4+Math.random()*4.6; L.dbl=false; } } }
 
 let last=performance.now(), t0=last;
+let portraitVisible = true, portraitReady = false;
+new IntersectionObserver(([entry]) => {
+  const resume = !portraitVisible && entry.isIntersecting;
+  portraitVisible = entry.isIntersecting;
+  if (resume && portraitReady && !reduce) requestAnimationFrame(frame);
+}).observe($('.hero'));
 function frame(now){
+  if (!portraitVisible || document.body.classList.contains('show-genes')) return;
   const dt=Math.min(.05,(now-last)/1000), t=(now-t0)/1000; last=now;
   if(!reduce) live(t,dt);
   S.think+=((window.__think?1:0)-S.think)*Math.min(1,dt*3);
@@ -482,7 +748,7 @@ function frame(now){
     gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform3f(U.uRect,R.x*d,R.y*d,R.s*d); gl.uniform2f(U.uHead,LIVE.head[0],LIVE.head[1]); gl.uniform2fv(U.uGaze,LIVE.g4); gl.uniform1f(U.uBlink,LIVE.blink); gl.uniform1f(U.uAtt,Math.min(1.6,LIVE.att+S.think*1.2));
     gl.uniform1f(U.uTime,reduce?12:t*(1+S.think*.6)); gl.uniform1f(U.uFade,R.fade); gl.uniform1f(U.uIgnite,S.ignite);
     gl.uniform1fv(U.uFocus,S.focus); gl.uniform3fv(U.uTips,tipArr); gl.drawArrays(gl.TRIANGLES,0,3); }
-  requestAnimationFrame(frame);
+  if(!reduce)requestAnimationFrame(frame);
 }
 // ---------- chat ----------
 const log=$('#log'), box=$('#box'), q=$('#q'), send=$('#send'), chips=$('#chips');
@@ -552,11 +818,15 @@ async function ask(text){
   log.scrollTop=log.scrollHeight; hist.push({role:'assistant',content:out.text||''});
   busy=false; send.disabled=!q.value.trim(); q.focus({preventScroll:true});
 }
+addEventListener('selene:portrait',()=>{
+  if(portraitReady && !document.body.classList.contains('show-genes'))requestAnimationFrame(frame);
+});
 async function boot(){
   resize();
   $('#still').style.display='block';
   await initGL();
   if (U) $('#still').style.display='none';
+  portraitReady = true;
   requestAnimationFrame(frame);
 }
 boot();

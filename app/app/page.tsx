@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import bs58 from 'bs58';
 import dynamic from 'next/dynamic';
+const SolReplay = dynamic(() => import('./sol-replay'));
 const Practice = dynamic(() => import('./practice'));
 import Execution from './execution';
 import Brain from './brain';
@@ -157,7 +158,8 @@ function Cabinet({ auth, preview = false }: { auth: Auth; preview?: boolean }) {
   useEffect(() => {
     if (!pk) return;
     try {
-      if (!preview && !localStorage.getItem('selene:intro:' + pk)) setOb('quiz');
+      const first = !preview && !localStorage.getItem('selene:welcome:v2:' + pk);
+      if (first || new URLSearchParams(location.search).get('guide')==='1') setOb('tour');
     } catch {}
     const f = () => setOb('tour'),
       fq = () => setOb('quiz');
@@ -171,7 +173,10 @@ function Cabinet({ auth, preview = false }: { auth: Auth; preview?: boolean }) {
   const closeIntro = () => {
     setIntro(false);
     try {
-      if (pk) localStorage.setItem('selene:intro:' + pk, '1');
+      if (pk) localStorage.setItem('selene:welcome:v2:' + pk, '1');
+      const url = new URL(location.href);
+      url.searchParams.delete('guide');
+      history.replaceState(history.state,'',url);
     } catch {}
   };
   useEffect(() => {
@@ -318,12 +323,11 @@ function Cabinet({ auth, preview = false }: { auth: Auth; preview?: boolean }) {
   return (
     <>
       <Spotlight />
-      {/* Background: colorful waves */}
-      <div className="haze-bg" aria-hidden="true">
+      {!pk && <div className="haze-bg" aria-hidden="true">
         <WavePattern
           params={{ amplitude: 0.02, frequency: 2, waveCount: 6, brightness: 0.001, colorSeparation: 0.05 }}
         />
-      </div>
+      </div>}
       {!pk ? (
         auth ? (
           <AuthScreen
@@ -381,7 +385,7 @@ function Cabinet({ auth, preview = false }: { auth: Auth; preview?: boolean }) {
             setQa(a);
             setOb('advice');
           }}
-          onSkip={() => setOb('tour')}
+          onSkip={() => setOb(null)}
         />
       )}
       {pk && !needName && ob === 'advice' && (
@@ -392,7 +396,7 @@ function Cabinet({ auth, preview = false }: { auth: Auth; preview?: boolean }) {
           onApply={(patch, on) =>
             setSt((x: State) => ({ ...x, s: { ...x.s, ...patch }, paused: on ? false : x.paused }))
           }
-          onClose={() => setOb('tour')}
+          onClose={() => setOb(null)}
         />
       )}
       {pk && !needName && ob === 'tour' && (
@@ -421,7 +425,7 @@ function VoiceBtn() {
     <button
       className={'voice' + (on ? ' on' : '') + (talk ? ' talk' : '')}
       aria-pressed={on}
-      title={on ? 'Mute Selene' : 'Let Selene speak'}
+      aria-label={on ? "Mute Selene" : "Let Selene speak"} title={on ? "Mute Selene" : "Let Selene speak"}
       onClick={() => {
         setVoice(!on);
         setOn(!on);
@@ -457,13 +461,13 @@ function Connect({
   return (
     <main className="connect">
       <div className="c-brain">
-        <Brain on={DEF_ON} coreName={NAME} />
+        <img src="/s-reach.jpg" alt="" className="welcome-image"/>
       </div>
       <div className="c-box">
         <a className="mark brand" href="/">
           {NAME}
         </a>
-        <h1>Cabinet</h1>
+        <h1>Meet Selene.</h1>
         <p>
           Explore live Solana markets, test strategies in Genesis Lab and track your agent’s evolution. All
           trades are simulated.
@@ -486,9 +490,7 @@ function Connect({
         </div>
         {err && <p className="err">{err}</p>}
         <p className="fine">
-          Sign in with Google, X or a Solana wallet. A wallet is created for you if you have none. No funds
-          move. Trading is paper for now: real prices, no real money. Token data by CoinGecko API. SOL/USDC by
-          Binance.
+          Phantom signs a login message. All trades are simulations. Data by CoinGecko.
         </p>
       </div>
     </main>
@@ -517,19 +519,34 @@ function Dashboard({
 }) {
   const s = st.s;
   const [profile, setProfile] = useState<any>(null);
-  const [practice, setPractice] = useState(!live.hasRelay);
-  const [tab, setTab] = useState<'trade' | 'agent' | 'board'>(() => {
+  const [mode, switchMode] = useState<'sol' | 'relay' | 'legacy'>(live.hasRelay ? 'relay' : 'sol');
+  const practice = mode !== 'relay';
+  const [tab, setTab] = useState<'trade' | 'agent' | 'identity' | 'board'>(() => {
     const value = new URLSearchParams(location.search).get('tab');
-    return value === 'agent' || value === 'board' ? value : 'trade';
+    return value === 'agent' || value === 'identity' || value === 'board' ? value : 'trade';
   });
   useEffect(() => {
     const url = new URL(location.href);
     if (url.searchParams.get('preview') === '1') {
       url.searchParams.set('tab', tab);
+      if (tab !== 'agent') url.hash = '';
       history.replaceState(history.state, '', url);
     }
     window.scrollTo(0, 0);
   }, [tab]);
+  useEffect(()=>{
+    function visit(e:CustomEvent) {
+      if(!['trade','agent','identity'].includes(e.detail))return;
+      if(e.detail==='trade')switchMode('sol');
+      const url=new URL(location.href);
+      url.hash='';
+      history.replaceState(history.state,'',url);
+      setTab(e.detail);
+      window.scrollTo(0,0);
+    }
+    window.addEventListener('selene:visit',visit);
+    return ()=>window.removeEventListener('selene:visit',visit);
+  },[]);
   const stRef = useRef(st);
   stRef.current = st;
   const solRef = useRef(0);
@@ -787,6 +804,7 @@ function Dashboard({
             [
               ['trade', 'Trading'],
               ['agent', 'Genesis Lab'],
+              ['identity','My agent'],
               ['board', 'Leaders'],
             ] as const
           ).map(([k, l]) => (
@@ -796,6 +814,7 @@ function Dashboard({
           ))}
         </nav>
         <span className="sp" />
+        <button type="button" className="tone-trigger" aria-label="Accent color" title="Accent color" aria-haspopup="dialog"/>
         <VoiceBtn />
         {tab === 'trade' && !practice && (
           <>
@@ -811,7 +830,7 @@ function Dashboard({
             )}
           </>
         )}
-        <div className="tx-lv" title={`${fmt(xp)} XP · Genesis Lab runs give XP`}>
+        <div className="tx-lv" title={`${fmt(xp)} XP · Saved spot experiments only`}>
           <span className="tx-ring" style={{ ['--p' as any]: `${(lv.into / lv.span) * 100}%` }}>
             <b>{lv.level}</b>
           </span>
@@ -837,7 +856,7 @@ function Dashboard({
             </button>
           </>
         )}
-        <button className="tx-pill acc" data-tour="ask" onClick={() => setAsk(true)}>
+        <button className="tx-pill acc" aria-label="Ask Selene" data-tour="ask" onClick={() => setAsk(true)}>
           Ask Selene <img src="/selene.jpg" alt="" width="24" height="24" />
         </button>
         <button
@@ -862,15 +881,28 @@ function Dashboard({
       {tab === 'trade' ? (
         <>
           <div className="modebar">
-            <button aria-pressed={!practice} onClick={() => setPractice(false)}>
-              {live.hasRelay ? 'New pairs' : 'New pairs · Offline'}
+            {live.hasRelay ? (
+              <button aria-pressed={!practice} onClick={() => switchMode('relay')}>
+                New pairs
+              </button>
+            ) : (
+              <button onClick={() => setTab('agent')}>Scan new pairs ↗</button>
+            )}
+            <button aria-pressed={mode === 'sol'} onClick={() => switchMode('sol')}>
+              SOL replay
             </button>
-            <button aria-pressed={practice} onClick={() => setPractice(true)}>
-              Practice · 13 Dec
-            </button>
-            <Execution practice={practice}/>
+            <Execution practice={mode === 'legacy'} />
           </div>
-          <div hidden={!practice}>{practice && <Practice />}</div>
+          {mode === 'sol' && <SolReplay onLab={() => setTab('agent')} />}
+          {mode === 'legacy' && <Practice />}
+          {practice && (
+            <button
+              className="older-sessions"
+              onClick={() => switchMode(mode === 'legacy' ? 'sol' : 'legacy')}
+            >
+              {mode === 'legacy' ? 'Back to SOL replay' : 'Older practice sessions · USD'}
+            </button>
+          )}
           {!practice && (
             <div className="tx-grid" key="t">
               <Feed
@@ -890,7 +922,7 @@ function Dashboard({
                 onBuy={buyNow}
                 onSell={sellPart}
                 onToggle={toggle}
-                onEdit={() => setTab('agent')}
+                onEdit={() => setTab('identity')}
               >
                 <Bubbles mint={selMint} />
               </TradePanel>
@@ -900,8 +932,11 @@ function Dashboard({
       ) : tab === 'agent' ? (
         <div className="tx-agent reveal" key="lab">
           <Genesis demo={demo} onXP={onXP} profile={profile} />
-          <details className="extras">
-            <summary>Wallet analysis &amp; appearance</summary>
+        </div>
+      ) : tab === 'identity' ? (
+          <div className="tx-agent identity reveal" key="identity">
+            <div className="id-top"><div><small>{demo?'Local profile':'Profile'} · Solana</small><h1>My agent</h1></div>
+            <button onClick={()=>setTab('agent')}>Open Genesis Lab ↗</button></div>
             {agent && <Agent agent={agent} demo={demo} wallet={wallet} onSave={onSaveAgent} />}
             <Profile
               onProfile={setProfile}
@@ -916,14 +951,13 @@ function Dashboard({
               onToggle={toggle}
               onAdvice={(tips, who) => setAdv({ tips, who })}
             />
-          </details>
         </div>
       ) : (
         <div className="reveal tx-board" key="b">
-          <Leaderboard me={agent?.name} />
+          <Leaderboard me={demo?undefined:agent?.name} />
         </div>
       )}
-      <p className="disc">Solana · Data provided by CoinGecko · Charts by TradingView</p>
+      <p className="disc">Solana · Data provided by CoinGecko</p>
 
       {adv && (
         <Advice
@@ -942,7 +976,7 @@ function Dashboard({
         demo={demo}
         open={ask}
         onClose={() => setAsk(false)}
-        onAdvice={(tips, who) => setAdv({ tips, who })}
+        onAdvice={(tips, who) => {setAsk(false);setAdv({ tips, who })}}
       />
       <Toasts jr={st.jr} />
     </main>

@@ -5,7 +5,7 @@ import styles from './comparison.module.css';
 export type Curves = { agent: number[]; baseline: number[] };
 const percent = (n: number) => (n > 0 ? '+' : '') + (n * 100).toFixed(2) + '%';
 const series = ['agent', 'baseline'] as const;
-const colors = { agent: '#b59cff', baseline: '#88dfeb' };
+const colors = { agent: 'var(--accent)', baseline: '#cec5b4' };
 
 export default function Comparison({ curves, day, scope }: { curves: Curves; day: number; scope: string }) {
   const id = useId().replace(/:/g, '');

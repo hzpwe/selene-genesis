@@ -37,9 +37,9 @@
   font:
     500 13px Onest,
     sans-serif;
-  color: #94deff;
-  background: #121321;
-  border: 1px solid #454064;
+  color: var(--light);
+  background: #171716;
+  border: 1px solid #ffffff30;
   border-radius: 6px;
   cursor: pointer;
   margin-left: auto;

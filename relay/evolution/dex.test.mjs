@@ -91,28 +91,122 @@ test('future marks never change selection on a fixed pool universe', () => {
   assert.notEqual(a.record.metrics.return, b.record.metrics.return);
 });
 test('a late quote cannot reopen an expired pair', () => {
-  const oldest = pools.map(p => ({...p, created:(from+60)*1000-3600000}));
-  assert.ok(dexDataset(oldest,payloads,day).episodes[0].legs.every(l=>l.missing));
+  const oldest = pools.map((p) => ({ ...p, created: (from + 60) * 1000 - 3600000 }));
+  assert.ok(dexDataset(oldest, payloads, day).episodes[0].legs.every((l) => l.missing));
 });
-import {observe,decide} from './launch-agent.mjs';
-test('launch agent only learns settled movements and deducts both fees',()=>{
-  const bars=[1,2,2].map((price,t)=>({price,t}));
-  const row=observe(bars,'pool',2);
-  assert.ok(row.net<0);
-  assert.equal(decide([row],1,true).count,0);
-  assert.equal(decide([row],2,true).count,1);
+import { observe, decide } from './launch-agent.mjs';
+test('launch agent only learns settled movements and deducts both fees', () => {
+  const bars = [1, 2, 2].map((price, t) => ({ price, t }));
+  const row = observe(bars, 'pool', 2);
+  assert.ok(row.net < 0);
+  assert.equal(decide([row], 1, true).count, 0);
+  assert.equal(decide([row], 2, true).count, 1);
 });
 
 test('evolution map references only actual elites from the preceding round', () => {
   const run = simulate(archive, null);
-  const {rounds,round,rank}=run.tree;
-  assert.equal(rounds.length,run.rounds);
-  assert.deepEqual(rounds[round][rank].genes,run.record.genes);
-  rounds.forEach((group,i)=>group.forEach(node=>{
-    if(!i) assert.deepEqual(node.parents,[]);
-    else {
-      assert.ok(node.parents.length>=1);
-      node.parents.forEach(k=>assert.ok(rounds[i-1][k]));
-    }
-  }));
+  const { rounds, round, rank } = run.tree;
+  assert.equal(rounds.length, run.rounds);
+  assert.deepEqual(rounds[round][rank].genes, run.record.genes);
+  rounds.forEach((group, i) =>
+    group.forEach((node) => {
+      if (!i) assert.deepEqual(node.parents, []);
+      else {
+        assert.ok(node.parents.length >= 1);
+        node.parents.forEach((k) => assert.ok(rounds[i - 1][k]));
+      }
+    }),
+  );
+});
+
+import { launchMinutes, scanLaunch } from './dex.mjs';
+test('launch scanner excludes zero volume, unfinished candles and the last partial minute', () => {
+  const sample = structuredClone(payloads[0]);
+  const rows = sample.data.attributes.ohlcv_list;
+  rows[1][5] = 0;
+  rows.push([from + 3600, 1, 1, 1, 1, 2]);
+  assert.deepEqual(
+    launchMinutes(pools[0], sample, (from + 225) * 1000).map((b) => b.t),
+    [from + 60, from + 180],
+  );
+  assert.deepEqual(
+    launchMinutes(pools[0], sample, (from + 4000) * 1000).map((b) => b.t),
+    [from + 60, from + 180, from + 240],
+  );
+});
+test('a launch scan reads only the busiest eligible SOL pair and validates its candles', async () => {
+  const p = pools[0],
+    now = p.created + 300000;
+  const row = {
+    attributes: {
+      address: p.pool,
+      pool_created_at: new Date(p.created).toISOString(),
+      name: p.name,
+      volume_usd: { h24: '125' },
+    },
+    relationships: {
+      dex: { data: { id: p.venue } },
+      base_token: { data: { id: 'solana_' + p.mint } },
+      quote_token: { data: { id: 'solana_' + sol } },
+    },
+  };
+  const old = structuredClone(row);
+  old.attributes.pool_created_at = new Date(now - 3600000).toISOString();
+  const calls = [];
+  const res = await scanLaunch(async (url) => {
+    calls.push(url);
+    return Response.json(calls.length === 1 ? { data: [old, row] } : payloads[0]);
+  }, now);
+  assert.equal(calls.length, 2);
+  assert.equal(res.watch.length, 1);
+  assert.ok(calls[1].includes(p.pool + '/ohlcv/minute'));
+  assert.equal(res.bars.length, 4);
+});
+
+test('second page fills an empty launch window, still rejecting expired and non-SOL pairs', async () => {
+  const p = pools[0], now = p.created + 300000;
+  function row(index, age, quote = sol) {
+    return {
+      attributes: {
+        address: pools[index].pool,
+        pool_created_at: new Date(now - age).toISOString(),
+        name: p.name,
+        volume_usd: { h24: String(100 + index) },
+      },
+      relationships: {
+        dex: { data: { id: p.venue } },
+        base_token: { data: { id: 'solana_' + p.mint } },
+        quote_token: { data: { id: 'solana_' + quote } },
+      },
+    };
+  }
+  const calls = [];
+  const res = await scanLaunch(async (url) => {
+    calls.push(url);
+    if (url.endsWith('new_pools')) return Response.json({ data: [row(3, 30000)] });
+    if (url.endsWith('new_pools?page=2')) return Response.json({ data: [
+      row(0, 300000), row(1, 3600000), row(2, 300000, p.mint), row(3, 30000),
+    ] });
+    return Response.json(payloads[0]);
+  }, now);
+  assert.equal(calls.length, 3);
+  assert.equal(res.watch.length, 2);
+  assert.equal(res.source.pool, p.pool);
+  assert.equal(res.bars.length, 4);
+});
+test('launch pagination stops on provider cooldown and caps empty scans at two requests', async () => {
+  let calls = 0;
+  await assert.rejects(scanLaunch(async () => {
+    calls++;
+    return new Response(null, {status: 429});
+  }), RateLimit);
+  assert.equal(calls, 1);
+  calls = 0;
+  const scan = await scanLaunch(async () => {
+    calls++;
+    return Response.json({data: []});
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(scan.bars, []);
+  assert.equal(scan.source, undefined);
 });

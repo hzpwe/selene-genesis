@@ -94,6 +94,7 @@ export default function Execution({ practice }: { practice: boolean }) {
       localStorage.setItem('selene:execution:v1', JSON.stringify(next));
       mark(url.href !== new URL(standard).href);
       save(next);
+      window.dispatchEvent(new Event('selene:execution'));
       dialog.current?.close();
     } catch {
       report('Check the HTTPS URL and browser storage permissions.');
@@ -119,8 +120,8 @@ export default function Execution({ practice }: { practice: boolean }) {
         </div>
         <p>
           {practice
-            ? 'Switch to New pairs to use these settings. Historical practice uses fixed fees.'
-            : 'Simulated buys reject price impact above your limit. Fees reduce paper P&L.'}
+            ? 'The USD archive uses fixed fees. Switch to SOL replay to apply these settings.'
+            : 'SOL replay rejects adverse price gaps above the limit. The live simulator checks buy impact.'}
         </p>
         {fields.map(([key, title, unit, max], i) => (
           <label className="execrow" key={key}>

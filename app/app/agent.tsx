@@ -2,6 +2,9 @@
 // Your agent: its name, level, XP and skins. And the leaderboard of all agents.
 import { useEffect, useMemo, useState } from 'react';
 import Brain from './brain';
+import Fingerprint from './fingerprint';
+import sample from '@/relay/evolution/snapshots/xpay-sol.json';
+import {review} from '@/relay/evolution/intrahour.mjs';
 import { DEF_ON } from './agents';
 import { SKINS, skin, levelOf, type Skin } from '@/lib/xp';
 
@@ -42,7 +45,7 @@ export function NameAgent({ onSave, initial = '' }: { onSave: (name: string) => 
     <div className="card glow na-box">
       <span className="tx-orb na-orb" aria-hidden="true" />
       <h2 id="na-h">Name your agent</h2>
-      <p>Run paper experiments in Genesis Lab. Saved generations earn XP and unlock new skins.</p>
+      <p>Choose a name for your simulated trading profile. You can rename it later.</p>
       <form onSubmit={e => { e.preventDefault(); go(); }} className="na-row">
         <input autoFocus maxLength={20} value={v} onChange={e => setV(e.target.value)} placeholder="e.g. Nyx-7" aria-label="Agent name" />
         <button className="cta" disabled={busy || v.trim().length < 2}><i className="glint" />{busy ? 'Waking up…' : 'Wake it up'}</button>
@@ -57,12 +60,18 @@ export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow
   const [pick, setPick] = useState(cur.id), [name, setName] = useState(agent.name), [msg, setMsg] = useState('');
   useEffect(() => { setPick(agent.skin); setName(agent.name); }, [agent.skin, agent.name]);
   const shown = skin(pick);
+  const [form,setForm]=useState(false);
+  const portraits=['selene','smile','look','shock','shock','angry'];
+  const portrait=portraits[SKINS.indexOf(shown)] || 'selene';
   const save = async (p: { name?: string; skin?: string }) => { setMsg(''); const e = await onSave(p); setMsg(e || 'Saved'); setTimeout(() => setMsg(''), 1800); };
   const next = SKINS.find(s => s.lvl > l.level);
   return <div className="ag">
     <section className="card glow ag-stage" style={{ ['--g' as any]: shown.glow }}>
-      <Brain on={DEF_ON} coreName={agent.name} palette={shown.core} />
-      <div className="ag-skin-name"><small>Skin</small><b>{shown.name}</b><span>{shown.about}</span></div>
+      <div className="id-switch">
+       <button aria-pressed={!form} onClick={()=>setForm(false)}>Portrait</button>
+       <button aria-pressed={form} onClick={()=>setForm(true)}>Network</button></div>
+      {form?<Brain on={DEF_ON} coreName={agent.name} palette={shown.core} />:<img src={'/'+portrait+'.jpg'} alt={shown.name+' portrait'} className={'agent-picture '+shown.id} />}
+      <div className="ag-skin-name"><small>{pick===agent.skin?"Equipped":"Preview"}</small><b>{shown.name}</b><span>{shown.about}</span></div>
     </section>
     <section className="ag-side">
       <div className="card ag-id">
@@ -76,17 +85,17 @@ export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow
         </div>
         <p className="fine">{next ? <>Level {next.lvl} opens <b>{next.name}</b>.</> : 'Every skin is open.'} Total {fmt(xp)} XP.</p>
         <ul className="ag-rules">
-          <li><b>+40</b> per saved generation</li>
+          <li><b>+40</b> per eligible spot generation</li>
           <li><b>+20</b> for passing the holdout</li>
-          <li>Skins change appearance only.</li>
+          <li>First-hour simulations earn no XP. Skins are cosmetic.</li>
         </ul>
         {msg && <p className="fine ok">{msg}</p>}
       </div>
       {wallet && <WalletCard w={wallet} />}
       <div className="card ag-skins">
-        <h3>Skins</h3>
+        <h3>Choose a skin</h3>
         <div className="sk-grid">{SKINS.map(s => { const lock = s.lvl > l.level, on = s.id === agent.skin;
-          return <button key={s.id} className={'sk' + (pick === s.id ? ' pick' : '') + (lock ? ' lock' : '') + (on ? ' on' : '')} onClick={() => setPick(s.id)} aria-label={`${s.name}${lock ? `, opens at level ${s.lvl}` : ''}`}>
+          return <button key={s.id} className={'sk' + (pick === s.id ? ' pick' : '') + (lock ? ' lock' : '') + (on ? ' on' : '')} onClick={() => setPick(s.id)} aria-pressed={pick===s.id} aria-label={`${s.name}${lock ? `, opens at level ${s.lvl}` : ''}`}>
             <Orb s={s} size={52} locked={lock} /><b>{s.name}</b><small>{lock ? `Level ${s.lvl}` : on ? 'Equipped' : 'Open'}</small></button>; })}</div>
         {pick !== agent.skin && (shown.lvl <= l.level
           ? <button className="cta sm" onClick={() => save({ skin: pick })}><i className="glint" />Equip {shown.name}</button>
@@ -98,20 +107,39 @@ export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow
 }
 
 export function Leaderboard({ me }: { me?: string }) {
-  const [scope,setScope]=useState('meme');
+  const [scope,setScope]=useState('first');
+  const results=useMemo(()=>{
+    const {history}=review(sample);
+    return [1,5,10].map((minutes,i)=>{
+      const group=history.filter(h=>h.minutes===minutes);
+      const mean=group.reduce((a,r)=>a+r.net,0)/group.length;
+      return {minutes,count:group.length,mean,win:group.filter(r=>r.net>0).length/group.length,
+       genes:{minFlow:.54+i*.19,stop:.007,take:.009,maxHold:60*minutes}};
+    });
+  },[]);
+  const [offline,mark]=useState(false);
   const [by, setBy] = useState<'pnl' | 'winrate'>('pnl'), [rows, setRows] = useState<AgentRow[] | null>(null), [err, setErr] = useState('');
-  useEffect(() => { let off = false; setRows(null); setErr('');
-    const load = () => fetch('/api/leaderboard?scope='+scope+'&by=' + by).then(r => r.json()).then(j => { if (off) return; if (!j.ok) setErr(j.error || 'error'); setRows(j.rows || []); }).catch(e => !off && setErr(String(e)));
+  useEffect(() => { let off = false; setRows(null); setErr('');mark(false);if(scope==='first')return;
+    const load = () => fetch('/api/leaderboard?scope='+scope+'&by=' + by).then(r => r.json()).then(j => { if (off) return; setErr(j.ok?'':'Ranking unavailable. Retrying shortly.'); mark(j.db===false); setRows(j.rows||[]); }).catch(()=>{if(!off){setRows([]);setErr('Ranking unavailable. Retrying shortly.')}});
     load(); const iv = setInterval(load, 30_000); return () => { off = true; clearInterval(iv); }; }, [by,scope]);
   const top = useMemo(() => (rows || []).slice(0, 3), [rows]);
   return <div className="lb">
     <div className="lb-head">
       <h2>Leaderboard</h2>
-      <div className="ck-tabs">{['meme','sol'].map(k=><button key={k} className={scope===k?'on':''} aria-pressed={scope===k} onClick={()=>setScope(k)}>{k==='meme'?'Memes / USDC':'SOL / USDC'}</button>)}</div>
-      <div className="ck-tabs" role="tablist">{([['pnl', '7d return'], ['winrate', 'Win rate']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={by === k} className={by === k ? 'on' : ''} onClick={() => setBy(k)}>{t}</button>)}</div>
+      <div className="ck-tabs">{['first','sol','meme'].map(k=><button key={k} className={scope===k?'on':''} aria-pressed={scope===k} onClick={()=>setScope(k)}>{k==='first'?'First hour':k==='meme'?'Meme history':'SOL history'}</button>)}</div>
+      <div className="ck-tabs" role="tablist">{([['pnl', '7d return'], ['winrate', 'Win rate']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={by === k} className={by === k ? 'on' : ''} onClick={() => setBy(k)}>{scope==='first' && k==='pnl'?'Avg. return':t}</button>)}</div>
     </div>
     {err && <p className="err">{err}</p>}
-    {!rows ? <p className="fine">Loading agents…</p> : !rows.length ? <p className="fine">{by === 'pnl' ? 'No eligible simulations this week.' : 'No eligible simulations this week.'}</p> : <>
+    {scope==='first'?<>
+      <div className="board-caption"><small>XPAY / SOL　 ·　 13 DEC 2026　 /　 PUMPSWAP</small><h3>Holding periods</h3><p>Three fixed exit rules on the same first hour of trading. Each entry starts at the next open.</p></div>
+      <div className="trial-ranks">{[...results].sort((a,b)=>by==='pnl'?b.mean-a.mean:b.win-a.win).map((r,i)=><div key={r.minutes}>
+        <small>#{i+1}　 /　 {r.count} windows</small>
+        <Fingerprint genes={r.genes}/><h3>{r.minutes} min hold</h3>
+        <strong className={by==='pnl' && r.mean<0?'dn':''}>{((by==='pnl'?r.mean:r.win)*100).toFixed(2)}%</strong>
+        <p>{by==='pnl'?'Average net return':'Positive windows'}</p>
+      </div>)}</div>
+      <p className="fine">Historical comparison · 1% fee per side · Overlapping windows, no portfolio P&amp;L or player ranking. <a href={'https://www.geckoterminal.com/solana/pools/'+sample.source.pool} target="_blank" rel="noreferrer">CoinGecko data ↗</a></p>
+      </>:err?null:!rows ? <p className="fine">Loading agents…</p> : !rows.length ? <p className="fine">{offline?'Community rankings require a connected database. The first-hour comparison is available offline.':'No eligible simulations this week.'}</p> : <>
       <div className="lb-podium">{top.map((r, i) => <div key={r.name} className={'card lb-p p' + (i + 1) + (r.name === me ? ' me' : '')} style={{ ['--g' as any]: skin(r.skin).glow }}>
         <em>#{i + 1}</em><Orb s={skin(r.skin)} size={i ? 64 : 84} /><b>{r.name}</b><LevelBadge xp={r.xp} />
         <strong className={by === 'pnl' ? ((r.wk_pnl || 0) >= 0 ? 'up' : 'dn') : ''}>{by === 'pnl' ? `${(r.wk_pnl || 0) >= 0 ? '+' : '−'}${fmt(Math.abs(r.wk_pnl || 0), 3)}%` : `${Math.round((r.winrate || 0) * 100)}%`}</strong>
@@ -122,6 +150,6 @@ export function Leaderboard({ me }: { me?: string }) {
         <strong className={by === 'pnl' ? ((r.wk_pnl || 0) >= 0 ? 'up' : 'dn') : ''}>{by === 'pnl' ? `${(r.wk_pnl || 0) >= 0 ? '+' : '−'}${fmt(Math.abs(r.wk_pnl || 0), 3)}%` : `${Math.round((r.winrate || 0) * 100)}%`}</strong>
       </li>)}</ol>
     </>}
-    <p className="fine">Genesis Lab · Last seven complete UTC days. Sum of daily simulated returns and trade-weighted win rate. Minimum 20 holdout trades per run.</p>
+    {scope!=='first'&&<p className="fine">Historical spot simulations in USDC · Last seven complete UTC days. Sum of daily simulated returns and trade-weighted win rate. Minimum 20 holdout trades per run.</p>}
   </div>;
 }

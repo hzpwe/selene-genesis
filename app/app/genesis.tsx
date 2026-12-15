@@ -4,6 +4,7 @@ import './genesis.css';
 import Comparison, { type Curves } from './comparison';
 import Evolution, { type Tree } from './evolution';
 import Forward from './forward';
+import FirstHour from './first-hour';
 type Metrics = { trades: number; return: number; drawdown: number };
 type Pool = { pool: string; name: string; mint: string; venue: string; created: number; bars: number };
 type Run = {
@@ -46,6 +47,7 @@ export default function Genesis(props: Props) {
   const scope = 'dex';
   return (
     <>
+      <FirstHour />
       <Experiment key={scope} scope={scope} {...props} />
     </>
   );
@@ -54,12 +56,18 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
   const meme = scope === 'meme',
     dex = scope === 'dex';
   const [list, setList] = useState<Run[]>([]),
-    [busy, setBusy] = useState(!demo),
+    [busy, setBusy] = useState(true),
     [message, setMessage] = useState(''),
     [useStyle, setStyle] = useState(false),
     [selected, select] = useState('');
   const [archiveRun, setArchive] = useState<Run | null>(null);
   const run = archiveRun ?? list.find((r) => r.record.id === selected) ?? list.at(-1);
+  useEffect(() => {
+    if (!busy && location.hash === '#evolution') {
+      const frame = requestAnimationFrame(() => document.getElementById('evolution')?.scrollIntoView());
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [busy]);
   const ready = profile?.ok && profile.closed >= 20;
   useEffect(() => {
     const controller = new AbortController();
@@ -126,7 +134,7 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
         setArchive(j.runs[0] ?? null);
         setMessage(
           j.fallback
-            ? 'Fresh data unavailable. Showing the 13 Dec Solana archive. Nothing saved.'
+            ? 'Fresh data unavailable. Showing the 13 Dec benchmark. Nothing saved.'
             : 'Replayed 13 Dec 2026 · Preview only',
         );
         return;
@@ -147,18 +155,18 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
   const g = run?.record.genes,
     m = run?.record.metrics;
   return (
-    <section className="lab card glow" aria-busy={busy}>
+    <section id="evolution" className="lab card glow" aria-busy={busy}>
       <div className="evo-head">
         <div>
           <small>
             {run
-              ? date(run.day) + ' · ' + (archiveRun ? 'Historical simulation' : 'Simulation')
+              ? date(run.day) + ' · ' + (archiveRun ? 'Historical benchmark' : 'Simulation')
               : 'Solana pools'}
           </small>
           <h1>Evolution map</h1>
         </div>
         <button className="cta" disabled={busy} onClick={() => start(false)}>
-          {busy ? 'Loading…' : demo ? 'Check latest pairs' : 'Run generation'} ↗
+          {busy ? 'Loading…' : demo ? 'Test yesterday' : 'Run generation'} ↗
         </button>
       </div>
       {run?.tree ? (
@@ -171,6 +179,11 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
         )
       )}
       <div role="status">{message}</div>
+      {archiveRun && (
+        <p>
+          Separate 32-strategy benchmark · 13 Dec 2026 · Includes older pools and historical USD conversions.
+        </p>
+      )}
       {run?.curves && <Comparison curves={run.curves} day={run.day} scope={scope} key={run.record.id} />}
       {run && !run.curves && <p>Earlier run · Only final metrics were recorded.</p>}
       <details className="lab-rounds">

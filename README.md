@@ -12,9 +12,13 @@ npm test
 npm run dev
 ```
 
-Open [SELENE](http://localhost:3000/) and select **Evolution map**. Pick a node to inspect its validation return and parents. The chart below compares the selected finalist against a fixed baseline on the test period. The December 13 sample predates the first-hour entry rule. **Check latest pairs** requests fresh data and falls back to the dated sample if unavailable.
+Open [Genesis Lab](http://localhost:3000/app?preview=1&tab=agent) without a wallet. Choose **Replay · 13 Dec**, reset and step through eight candles. The first seven signals collect evidence or skip. The eighth simulates an entry. Advance five more minutes to inspect the outcome. The 59 [XPAY candles](relay/evolution/snapshots/xpay-sol.json) come from CoinGecko onchain data for [the PumpSwap pool](https://www.geckoterminal.com/solana/pools/CRy5q5VjHXmpZKkNPwnDJ7W4mKnsr2Tmg81iGNGsEXzh) in native SOL. The replay has isolated memory.
 
-Choose **Trading** and **Practice · 13 Dec** to step through the first hour of individual Solana pools. This historical exercise uses dollar quotes. The live paper ticket uses SOL and needs a configured relay.
+**Latest scan** checks the newest Solana pools every minute while the lab is visible. The server checks a second page only if the first has no eligible pair at least two minutes old. It requests candles for one high-volume eligible pool, preferring at least four minutes of age. Missing data or a provider cooldown pauses fresh signals. Closed candles from the first hour feed a small adaptive rule. For each candle direction it compares one-, five- and ten-minute holds using settled outcomes, requiring at least three examples and positive mean after fees. Entry is the next open. Missing minutes invalidate that observation. The last 2,000 outcomes persist in this browser. Samples can overlap and pool selection is retrospective. This is exploratory evidence. No background service runs when the lab is closed.
+
+**Trading → SOL replay** starts with 1 simulated SOL. Set an amount and buy, advance a minute and sell. Execution checks the next open against your slippage limit and deducts 1% per side plus the configured priority fee and tip. Replay positions last for the browser tab. RPC testing reads a slot only. The streaming terminal requires the relay.
+
+**Evolution map** is a separate 32-strategy benchmark. Select a node to inspect its validation return and parents. The December 13 benchmark predates the first-hour entry rule and includes older pools. **Test yesterday** requests a new benchmark and falls back to the dated sample if unavailable.
 
 ## Built from 1 December 2026 for Long Tail
 
@@ -66,7 +70,7 @@ The wallet profile also uses CoinGecko pool data to date each coin the wallet tr
 
 ## Archive trading and loss review
 
-Open Trading in preview mode. The practice account starts at 1,000 simulated dollars. XPAY, BEAT and TENEO have aligned four-minute opens for the last 60 slots of the 13 December archive. Orders fill at the displayed sampled price with a 1% fee per side, without depth or slippage. Leaving practice clears the book. This manual simulation is independent of Genesis performance.
+Open Trading and choose Older practice sessions. The legacy account starts at 1,000 simulated dollars. XPAY, TENEO and LOOP use sampled four-minute opens within their first hours on 13 December. Orders fill at the displayed sampled price with a 1% fee per side, without depth or slippage. Leaving practice clears the book. This manual simulation is independent of Genesis performance.
 
 Genesis groups training trades by the position of the signal close within its candle, split halfway between the candidate threshold and 1. Each group needs ten observations. It tests excluding the worse negative group on validation and only reports a separate holdout if both scores exist, marks are fresh, score improves and drawdown does not increase. This diagnostic never changes the ranked strategy. The archive rejects the filter. It has no social feed, trader identities or live execution.
 

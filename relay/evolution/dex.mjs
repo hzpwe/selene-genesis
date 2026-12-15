@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { DAY, lastDay } from './market.mjs';
 
-import {freshPair} from './launch-window.mjs';
+import { freshPair } from './launch-window.mjs';
 const root = 'https://api.geckoterminal.com/api/v2/networks/solana/';
 const wsol = 'So11111111111111111111111111111111111111112';
 const address = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -150,7 +150,8 @@ export function dexDataset(selected, payloads, day) {
       const s = bars.get(t),
         entry = bars.get(start),
         symbol = selected[j].pool;
-      if (!freshPair(selected[j].created, start * 1000) || !s?.volume) return { symbol, start, missing: true };
+      if (!freshPair(selected[j].created, start * 1000) || !s?.volume)
+        return { symbol, start, missing: true };
       const flow = s.high === s.low ? 0 : (s.close - s.low) / (s.high - s.low);
       const turnover = s.volume;
       if (!entry?.volume) return { symbol, start, flow, turnover, entryVolume: 0, missing: true };
@@ -213,4 +214,63 @@ export async function dexMarket(day = lastDay(), request = fetch) {
     if (pending?.promise === promise) pending.until = Date.now() + 60000;
     throw e;
   }
+}
+
+// Use closed, traded minutes only. A gap must never become a synthetic candle.
+export function launchMinutes(pool, payload, now) {
+  const end = Math.floor(Math.min(now, pool.created + 3600000) / 60000) * 60;
+  const bars = series(pool, payload, Math.ceil(pool.created / 1000), end);
+  return [...bars]
+    .filter(([, b]) => b.volume > 0)
+    .sort(([a], [b]) => a - b)
+    .map(([t, b]) => ({ t: t + 60, price: b.close, open: b.open, high: b.high, low: b.low }));
+}
+
+export async function scanLaunch(request = fetch, now = Date.now()) {
+  const eligible = (payload) => ['pump-fun', 'pumpswap']
+    .flatMap((venue) => pools(payload, venue, now))
+    .filter((p) => freshPair(p.created, now) && p.volume > 0)
+    .sort((a, b) => b.volume - a.volume);
+  let recent = eligible(await read('new_pools', request, 60000));
+  // Page 1 may consist entirely of pools too young for a closed minute.
+  // Never page past errors, and never broaden the launch window or quote asset.
+  if (!recent.some((p) => now - p.created >= 120000)) {
+    const more = eligible(await read('new_pools?page=2', request, 60000));
+    const unique = new Map([...more, ...recent].map((p) => [p.pool, p]));
+    recent = [...unique.values()].sort((a, b) => b.volume - a.volume);
+  }
+  // One bounded OHLCV request per scan, shared by simultaneous viewers.
+  const selected = recent.find((p) => now - p.created >= 4 * 60000)
+    ?? recent.find((p) => now - p.created >= 120000);
+  const watch = recent.slice(0, 8).map(({ name, pool, created }) => ({ name, pool, created }));
+  if (!selected) return { watch, bars: [], now };
+  const { name, pool, created, venue, mint } = selected;
+  const candles = await read(
+    'pools/' + pool + '/ohlcv/minute?aggregate=1&limit=61&currency=token',
+    request,
+    60000,
+  );
+  return {
+    watch,
+    now,
+    source: { name, pool, created, venue, mint },
+    bars: launchMinutes(selected, candles, now),
+  };
+}
+
+// Resolve the known launch directly in SOL, independently of the legacy USD experiment.
+export async function firstHourReplay(request = fetch) {
+  const { default: archive } = await import('./snapshots/dex-2026-12-13.json', { with: { type: 'json' } });
+  const { name, pool, venue, mint, created } = archive.sources[0];
+  const source = { name, pool, venue, mint, created };
+  const now = created + 3600000;
+  const candles = await read(
+    'pools/' +
+      pool +
+      '/ohlcv/minute?aggregate=1&limit=61&currency=token&before_timestamp=' +
+      Math.floor(now / 1000),
+    request,
+    86400000,
+  );
+  return { source, now, watch: [], bars: launchMinutes(source, candles, now) };
 }

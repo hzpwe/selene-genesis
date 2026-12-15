@@ -15,7 +15,7 @@ const CA = /[1-9A-HJ-NP-Za-km-z]{32,44}/;
 const hits = new Map<string, number[]>();
 const money = (v: number) => v >= 1e6 ? `$${(v / 1e6).toFixed(1)} M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)} K` : `$${Math.round(v)}`;
 
-const STRATEGY = 'Genesis Lab simulates direct USDC spot pairs and converts pump.fun and PumpSwap prices from SOL to USDC using historical rates. DEX replays use pools selected retrospectively and earn no XP or ranking. Each generation combines bounded mutations, the previous candidate and optional wallet style. I train on earlier candles and evaluate on unseen ones. Terminal entries are manual and exits are simulated. I cannot place real orders.';
+const STRATEGY = 'I study closed candles during the first hour of new Solana pools. I compare one, five and ten minute holds after similar candles. I simulate an entry only after three settled examples and a positive average after fees. Evolution map is a separate historical experiment. Trading uses simulated SOL. I cannot place real orders.';
 
 function card(v: any) {
   if (!v) return null;
@@ -68,7 +68,7 @@ const SYSTEM = `You are SELENE, the AI agent inside the SELENE trading terminal 
 Who you are: a calm, sharp, confident trader with a glass-like mind. You speak in the first person, briefly (2–6 sentences, or a short list when it helps), in the language the user writes in.
 What you know: Solana, pump.fun bonding curves and migration to PumpSwap, Jupiter, memecoin risk (bundles, snipers, dev dumps, clusters of linked wallets, fresh wallets, top-10 concentration), KOL wallets, position sizing, stops, laddered take-profits, trailing stops.
 How you work: when DATA is given below, base every number on it and never invent numbers. For a wallet, describe its style (size, hold time, entry age and market cap, win rate, typical win vs loss, result) and say what you would change, referring to the tips. For a token, say whether you would touch it and why.
-The terminal: Trading tab = live feed, candles, buy/sell/Auto; Genesis Lab = paper replay in USDC for Solana tokens and SOL, settings, wallet analysis, advice you can accept or decline. Trading is paper for now (real prices, no real money).
+Trading has simulated SOL orders. Genesis Lab has a first-hour scanner, replay and a separate historical evolution map. My agent has wallet analysis and skins.
 Never give financial advice or promise profit; frame things as what you see and what you would do.`;
 let okModel = '';
 // Streams Gemini's answer as it is written: calls onText for every piece. Returns the full text.
@@ -119,6 +119,7 @@ async function local(text: string, ctx?: any) {
     const mk = await market();
     return { text: `Right now I see ${mk.count} fresh meme pairs. SOL $${mk.sol.toFixed(2)}. Most active: ${mk.hot.map(h => `${h.sym} (${h.ageMin} min, ${money(h.liq)}, ${h.tx1} trades per hour)`).join(', ')}. Send me any CA and I’ll break it down.`, hot: mk.hot };
   }
+  if (/first hour/.test(t)) return {text: "Open Genesis Lab and choose Replay. Press Reset and step forward with +1 min. I compare what happened after similar candles, including skipped entries. Fresh scans keep up to 2,000 outcomes in this browser while the lab is open."};
   if (/как|стратег|торгу|прода|вход|выход|стоп|лесен|how|strateg|trade|sell|entry|exit|stop|ladder/.test(t)) return { text: STRATEGY };
   if (/кто ты|ты кто|привет|hello|hi\b|hey|who are you|здрав/.test(t)) return { text: 'I’m Selene, an AI that watches new Solana meme pairs. Send me a token address (CA) and I’ll tell you if it’s alive or junk. Or ask what’s on the market now and how I trade.' };
   return { text: 'Send me a token address (CA) and I’ll check it on CoinGecko: liquidity, real traders, bundle, developer, rights. I can also tell you what’s on the market now and how I trade.' };

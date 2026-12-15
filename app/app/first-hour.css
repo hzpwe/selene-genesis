@@ -1,0 +1,513 @@
+.fh,
+.sol-replay {
+  --mint: #83e5c4;
+  --dim: #aca9a3;
+  --rule: #ffffff18;
+  color: #f6f3ef;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.fh {
+  padding: 24px 0 38px;
+}
+.fh header,
+.fh header > div,
+.fh-ticker,
+.fh-meta,
+.fh-track,
+.fh-actions,
+.fh-id,
+.fh-pools,
+.sol-replay header,
+.sol-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fh header,
+.fh-ticker,
+.fh-meta,
+.sol-replay header,
+.sol-row {
+  justify-content: space-between;
+}
+.fh header {
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.fh h1,
+.sol-replay h1 {
+  font-size: clamp(28px, 2.4vw, 48px);
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  font-weight: 500;
+  margin: 0;
+}
+.fh header > div:first-child span,
+.fh-log h3 span {
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 400;
+}
+.fh header .fh-modes {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fh button,
+.fh-modes a,
+.sol-replay button {
+  cursor: pointer;
+  border: 1px solid #ffffff24;
+  background: #101010;
+  border-radius: 9px;
+  color: #e8e4de;
+  font: 500 14px var(--body-face);
+  padding: 11px 16px;
+}
+.fh button[aria-pressed="true"],
+.fh button:hover,
+.sol-replay button[aria-pressed="true"],
+.sol-replay button:hover {
+  background: var(--wash);
+  border-color: var(--lit-edge);
+  color: var(--light);
+}
+.fh button:disabled,
+.sol-replay button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fh a,
+.sol-replay a {
+  color: inherit;
+  text-decoration: none;
+}
+.fh-modes a {
+  color: var(--light);
+  background: none;
+}
+.fh a:hover,
+.sol-replay a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.fh-frame,
+.sol-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(335px, 29vw, 480px);
+  background: #090909;
+  border: 1px solid #ffffff21;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.fh-frame > *,
+.sol-grid > * {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 34px);
+}
+.fh-frame aside,
+.sol-grid aside {
+  background:
+    radial-gradient(ellipse at 68% 0%, var(--wash), transparent 58%), #100f0e;
+  border-left: 1px solid #ffffff1f;
+}
+.fh small,
+.sol-replay small {
+  font:
+    500 11px/1.45 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #bcb7b0;
+  display: block;
+}
+.fh h2,
+.sol-replay h2 {
+  font: 500 clamp(26px, 2.4vw, 40px)/1.16 var(--body-face);
+  letter-spacing: -0.055em;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.fh h2 span,
+.sol-replay h2 span {
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 70%;
+}
+.fh-ticker > div:last-child {
+  text-align: right;
+}
+.fh-ticker strong,
+.sol-replay strong {
+  display: block;
+  font: 500 clamp(18px, 1.7vw, 32px)/1.3 var(--body-face);
+  letter-spacing: -0.03em;
+}
+.launch-chart svg {
+  width: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.launch-chart text {
+  font: 12px monospace;
+  fill: #9d9db3;
+}
+.ohlc {
+  display: flex;
+  gap: 14px;
+  color: #b7b2aa;
+  flex-wrap: wrap;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+  margin: 14px 0;
+}
+.ohlc b {
+  color: #e3dfd8;
+}
+.fh-track,
+.fh-meta,
+.fh-pools,
+.sol-meta {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.fh-track > div {
+  flex: 1;
+  background: #262523;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.fh-track b {
+  height: 4px;
+  background: var(--ax-grad);
+  display: block;
+}
+.fh-actions,
+.fh-pools {
+  margin-top: 22px;
+}
+.fh-actions input {
+  min-width: 40px;
+  flex: 1;
+  accent-color: var(--accent);
+}
+.fh-actions button:first-child,
+.sol-replay .primary {
+  background: var(--accent);
+  color: #110f1b;
+  font-weight: 650;
+}
+.fh-id img {
+  border-radius: 50%;
+  border: 1px solid var(--lit-edge);
+}
+.fh-id b {
+  font-size: 18px;
+  font-weight: 550;
+}
+.fh-frame aside h2 {
+  margin-top: 24px;
+  color: var(--light);
+}
+.fh p,
+.sol-replay p {
+  color: #c6c2bf;
+  line-height: 1.55;
+  margin: 10px 0 24px;
+}
+.fh-data,
+.fh-log > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.fh-data > *:last-child,
+.fh-log > div > *:last-child {
+  text-align: right;
+}
+.fh-data.picked {
+  background: var(--wash);
+  padding-inline: 10px;
+  margin-inline: -10px;
+  border-radius: 7px;
+}
+.fh .win,
+.sol-replay .win {
+  color: var(--mint);
+}
+.fh .loss,
+.sol-replay .loss {
+  color: #ff879d;
+}
+.fh-recap {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+  align-items: baseline;
+  color: #c7c2bd;
+}
+.fh-recap small {
+  width: 100%;
+}
+.fh-recap strong {
+  font-size: 24px;
+  font-weight: 500;
+}
+.fh-log {
+  margin-top: 24px;
+}
+.fh-log h3,
+.sol-replay h3 {
+  font-size: 21px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+.fh-log > div {
+  grid-template-columns: 15% 23% 30% 32%;
+  color: #ccc8c2;
+}
+.fh-log p,
+.sol-meta {
+  font-size: 12px;
+  color: var(--dim);
+}
+#evolution {
+  scroll-margin-top: 85px;
+}
+.sol-replay {
+  padding: 0 2vw 30px;
+}
+.sol-replay header > div:last-child {
+  text-align: right;
+}
+.sol-replay h1 span,
+.sol-row > span,
+.sol-replay label {
+  color: var(--dim);
+}
+.sol-replay header small {
+  margin-bottom: 10px;
+}
+.sol-row {
+  margin-top: 12px;
+}
+.sol-row b {
+  font-weight: 500;
+}
+.sol-side,
+.sol-sizes {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+}
+.sol-side button,
+.sol-sizes button {
+  flex: 1;
+}
+.sol-side button:first-child[aria-pressed="true"] {
+  color: #87f5cf;
+  border-color: #76dfbe88;
+  background: #76dfbe11;
+}
+.sol-side button:last-child[aria-pressed="true"] {
+  color: #ffabc1;
+  border-color: #ffabc188;
+  background: #ffabc111;
+}
+.sol-amount {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  background: #090909;
+}
+.sol-amount input {
+  flex: 1;
+  font-size: 23px;
+  background: none;
+  border: 0;
+  color: white;
+  width: 60%;
+}
+.sol-replay .primary {
+  margin-top: 24px;
+  width: 100%;
+  font-size: 16px;
+  padding: 14px;
+}
+.sol-replay .fh-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sol-replay .fh-actions button:last-child {
+  margin-left: auto;
+}
+@media (max-width: 950px) {
+  .fh-frame,
+  .sol-grid {
+    grid-template-columns: 1fr;
+  }
+  .fh-frame aside,
+  .sol-grid aside {
+    border: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .fh header > div:first-child span {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .fh {
+    padding-top: 16px;
+  }
+  .fh header {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .fh header .fh-modes {
+    width: 100%;
+    gap: 4px;
+  }
+  .fh button,
+  .fh-modes a,
+  .sol-replay button {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  .fh-modes > * {
+    flex: 1;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .fh-frame > *,
+  .sol-grid > * {
+    padding: 14px;
+  }
+  .fh small,
+  .sol-replay small {
+    font-size: 10px;
+  }
+  .fh-ticker {
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .fh-ticker > div {
+    max-width: 52%;
+  }
+  .fh-ticker strong {
+    font-size: 16px;
+  }
+  .fh-ticker h2 {
+    font-size: 22px;
+  }
+  .fh-meta {
+    gap: 4px;
+  }
+  .fh-actions {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .launch-chart svg {
+    width: 115%;
+  }
+  .launch-chart {
+    overflow: hidden;
+  }
+  .launch-chart text {
+    font-size: 20px;
+  }
+  .launch-chart text[x="728"] {
+    display: none;
+  }
+  .ohlc {
+    gap: 6px 12px;
+    font-size: 10px;
+  }
+  .ohlc b {
+    width: 100%;
+  }
+  .fh-log > div {
+    font-size: 12px;
+    grid-template-columns: 14% 21% 29% 36%;
+  }
+  .fh-log h3 {
+    font-size: 18px;
+  }
+  .fh-frame aside h2 {
+    margin-top: 14px;
+  }
+  .fh-recap {
+    margin-top: 16px;
+  }
+  .fh-data {
+    padding: 9px 0;
+  }
+  .sol-replay {
+    padding: 0 12px;
+  }
+  .sol-replay header {
+    gap: 4px;
+  }
+  .sol-replay .fh-actions {
+    gap: 5px;
+  }
+  .sol-replay .fh-actions button {
+    padding: 10px 6px;
+  }
+  .sol-replay strong {
+    font-size: 16px;
+  }
+  .sol-replay .fh-log > div {
+    grid-template-columns: 14% 20% 28% 38%;
+  }
+}
+@media (max-width: 369px) {
+  .fh header .fh-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .fh-modes a {
+    grid-column: span 2;
+  }
+  .fh-actions {
+    flex-wrap: wrap;
+  }
+  .fh-actions input {
+    order: 4;
+    flex-basis: 100%;
+  }
+}
+.dash.pro button.older-sessions {
+  display: block;
+  margin: 0 auto 20px;
+  color: #aca9be;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fh-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.fh-meta {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .fh header .fh-modes button,
+  .fh header .fh-modes a {
+    font-size: 11.5px;
+    white-space: normal;
+  }
+}
