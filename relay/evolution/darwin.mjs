@@ -280,7 +280,7 @@ const round = (x) => (x == null ? null : Number(x.toFixed(4)));
 const brief = (f) => ({ trades: f.trades, wins: f.wins, mean: round(f.mean), score: round(f.score) });
 // The newest 30% of coins never choose parents. A challenger must also win there.
 export function split(tapes) {
-  const done = tapes.filter((t) => t.done && t.bars.length > 3).sort((a, b) => a.created - b.created);
+  const done = tapes.filter((t) => t.done && t.bars.length > 2).sort((a, b) => a.created - b.created);
   const cut = Math.floor(done.length * 0.7);
   return { train: done.slice(0, cut), check: done.slice(cut) };
 }

@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { begin, clean, evolve, forward, fresh, record, split, TAPE_MINUTES } from './evolution/darwin.mjs';
 
 const site = process.env.SELENE_API || 'http://localhost:3000';
-const dir = '.selene/', budget = 22, newcomers = 5, keep = 320;
+const dir = '.selene/', budget = 30, newcomers = 6, keep = 320;
 const load = async (name, other) => { try { return JSON.parse(await readFile(dir + name, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return other; throw e; } };
 async function save(name, text) { await mkdir(dir, { recursive: true }); await writeFile(dir + name + '.tmp', text); await rename(dir + name + '.tmp', dir + name); }
 async function get(path) {
@@ -23,7 +23,9 @@ for (const c of found.filter((c) => !known.has(c.pool) && c.ticket && started - 
   tapes.push({ pool: c.pool, name: c.name, mint: c.mint, created: c.created, seen: started, cap: c.cap, ticket: c.ticket, polled: 0, done: false, bars: [] });
 
 const held = new Set(state.account.open.map((p) => p.pool)), age = (t) => (started - t.created) / 60000;
-const queue = tapes.filter((t) => !t.done).sort((a, b) =>
+// A coin nobody has traded for six minutes is read once more at the end. The answer always holds its whole history.
+const quiet = (t) => t.polled > 0 && !held.has(t.pool) && age(t) < TAPE_MINUTES + 1 && age(t) > 8 && t.polled - (t.bars.at(-1)?.[0] * 1000 || t.created) > 360000;
+const queue = tapes.filter((t) => !t.done && !quiet(t)).sort((a, b) =>
   held.has(b.pool) - held.has(a.pool) || (age(b) >= TAPE_MINUTES + 1) - (age(a) >= TAPE_MINUTES + 1) || a.polled - b.polled).slice(0, budget);
 let read = 0, failed = 0;
 async function worker() {
@@ -41,9 +43,10 @@ async function worker() {
 await Promise.all([worker(), worker(), worker(), worker()]);
 if (!read) { console.error('Nothing could be read. State kept. Found ' + found.length + ', failed ' + failed); process.exit(1); }
 for (const t of tapes) if (t.done) delete t.ticket;
-// Only real pump.fun launches count. A finished coin without at least four traded minutes teaches nothing.
+// Only real pump.fun launches count. Coins that died within minutes stay: leaving them out would flatter every genome.
+// With fewer than three traded minutes no order could have been filled at all.
 tapes = tapes.filter((t) => t.mint.endsWith('pump'));
-tapes = tapes.filter((t) => !t.done || t.bars.length > 3 || held.has(t.pool));
+tapes = tapes.filter((t) => !t.done || t.bars.length > 2 || held.has(t.pool));
 const done = tapes.filter((t) => t.done);
 if (done.length > keep) { const old = new Set(done.sort((a, b) => a.created - b.created).slice(0, done.length - keep).map((t) => t.pool)); tapes = tapes.filter((t) => !old.has(t.pool) || held.has(t.pool)); }
 
