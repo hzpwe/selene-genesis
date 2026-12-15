@@ -37,7 +37,30 @@ export function summary(state,now=Date.now()){
       return {minutes,count:group.length,mean:group.length?group.reduce((a,r)=>a+r.net,0)/group.length:null};
     })};
 }
-export async function collect(state,now=Date.now(),scan=scanLaunch,follow=followLaunch){
+// Scans through a deployed SELENE, whose server holds the CoinGecko key. Tickets are signed there and expire with the first hour.
+export function viaSite(base,request=fetch){
+  const url=new URL('/api/genesis/first-hour',base);
+  async function get(ticket){
+    const at=new URL(url);
+    if(ticket)at.searchParams.set('follow',ticket);
+    const r=await request(at,{signal:AbortSignal.timeout(25000)});
+    if(r.status===429)throw new RateLimit();
+    if(!r.ok)throw Error('SELENE API '+r.status);
+    const data=await r.json();
+    if(!Array.isArray(data?.bars))throw Error('SELENE API returned no candles');
+    return data;
+  }
+  return {
+    scan:async()=>{const d=await get();return {...d,source:d.source&&{...d.source,ticket:d.ticket}}},
+    follow:async source=>{
+      if(!source.ticket)throw Error('No ticket for this pool');
+      const d=await get(source.ticket);
+      if(d.source?.pool!==source.pool)throw Error('Wrong pool');
+      return d;
+    },
+  };
+}
+export async function collect(state,now=Date.now(),scan=scanLaunch,follow=followLaunch,limit=1){
   const next={...state,checked:now,pending:state.pending.filter(p=>now-p.created<3600000),
     history:state.history.filter(r=>r.at*1000>now-day)};
   function learn(sample){
@@ -51,12 +74,11 @@ export async function collect(state,now=Date.now(),scan=scanLaunch,follow=follow
       next.last=Math.max(next.last,...settled.map(r=>r.at*1000));
     }
     if(!next.pending.some(p=>p.pool===src.pool)){
-      next.pending.push({pool:src.pool,created:src.created,mint:src.mint,venue:src.venue,due:now+720000});
+      next.pending.push({pool:src.pool,created:src.created,mint:src.mint,venue:src.venue,...(src.ticket?{ticket:src.ticket}:{}),due:now+720000});
       next.seen++;
     }
   }
-  const due=next.pending.find(p=>p.due<=now);
-  if(due){
+  for(const due of next.pending.filter(p=>p.due<=now).slice(0,limit)){
     try{
       learn(await follow(due,now));
       next.pending=next.pending.map(p=>p.pool===due.pool?{...p,due:now+720000}:p);

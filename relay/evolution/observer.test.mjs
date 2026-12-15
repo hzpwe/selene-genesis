@@ -41,3 +41,20 @@ test('cooldown leaves prior memory intact and invalid state is rejected',async()
  assert.deepEqual(a,prior);
  assert.throws(()=>validate({...a,last:0}));
 });
+
+test('site mode keeps the signed ticket and follows several due pools', async () => {
+  const { viaSite, collect: run, empty: blank } = await import('./observer.mjs');
+  const now = Date.now(), created = now - 600000;
+  const source = { name: 'A', pool: 'CRy5q5VjHXmpZKkNPwnDJ7W4mKnsr2Tmg81iGNGsEXzh', mint: 'm', venue: 'pumpswap', created };
+  const asked = [];
+  const site = viaSite('https://example.test', async (url) => {
+    asked.push(url.searchParams.get('follow'));
+    return Response.json({ source, ticket: 'signed', bars: [], now });
+  });
+  const first = await run(blank(), now, site.scan, site.follow, 4);
+  assert.equal(first.pending[0].ticket, 'signed');
+  await run({ ...first, pending: [{ ...first.pending[0], due: now }] }, now, site.scan, site.follow, 4);
+  assert.deepEqual(asked, [null, 'signed', null]);
+  const limited = viaSite('https://example.test', async () => new Response(null, { status: 429 }));
+  await assert.rejects(run(blank(), now, limited.scan, limited.follow));
+});
