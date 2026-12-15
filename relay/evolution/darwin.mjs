@@ -184,7 +184,7 @@ export function fitness(g, tapes) {
   const n = nets.length, capped = nets.map((x) => Math.min(x, 1.5));
   const mean = capped.reduce((a, b) => a + b, 0) / (n || 1);
   const sd = Math.sqrt(capped.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1));
-  const enough = n >= Math.max(4, Math.ceil(tapes.length * 0.06));
+  const enough = n >= Math.max(4, Math.ceil(tapes.length * 0.1));
   return {
     trades: n, mean: n ? nets.reduce((a, b) => a + b, 0) / n : 0, wins: nets.filter((x) => x > 0).length,
     score: enough ? mean - (0.6 * Math.max(sd, 0.1)) / Math.sqrt(n) : null,
@@ -312,11 +312,13 @@ export function evolve(state, tapes, now) {
   }
   const ranked = rank(next), judge = (x) => ({ ...x, check: fitness(x.genes, check) });
   let champion = incumbent && { ...incumbent, train: fitness(incumbent.genes, train), check: fitness(incumbent.genes, check) };
-  const tried = ['lesson', 'cross', 'random'].map((o) => ranked.find((x) => x.origin === o)).concat(ranked[0]).filter(Boolean).map(judge);
-  // A champion that barely trades has no score, so any proven challenger may take its place.
-  const base = champion?.train.score ?? -9, hold = champion?.check.score ?? -9;
-  const winners = tried.filter((x) => x.id !== champion?.id && x.fit.score > base && (x.check.score ?? (champion?.check.score != null ? -9 : -1)) > hold)
-    .sort((a, b) => (b.check.score ?? -9) - (a.check.score ?? -9));
+  const tried = [...new Set([...['lesson', 'cross', 'random'].map((o) => ranked.find((x) => x.origin === o)), ...ranked.slice(0, 4)])].filter(Boolean).map(judge);
+  // Proof is a result on coins that never chose parents. Fewer than two trades there prove nothing,
+  // and a champion without proof has to make room for a challenger that has it.
+  const proof = (f) => (f && f.trades >= 2 ? f.mean : null), held = proof(champion?.check);
+  const base = held === null ? -9 : (champion.train.score ?? -9), hold = held ?? -0.02;
+  const winners = tried.filter((x) => x.id !== champion?.id && x.fit.score > base && (proof(x.check) ?? -9) > hold)
+    .sort((a, b) => proof(b.check) - proof(a.check));
   const promoted = winners[0] ?? null;
   const lessons = turn.map((m) => {
     const best = ranked.find((x) => x.origin === 'lesson' && x.lesson === m.kind && x.parents[0] === teacher.id && x.id.startsWith('g' + generation + '-'));

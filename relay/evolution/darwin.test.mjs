@@ -139,3 +139,11 @@ test('a level needs both experience and twenty trades that end in profit', () =>
   const coins = market(12, 4), s = forward({ ...fresh(), champion: { id: 'x', genes: repair(base), since: 0, mode: 'full' } }, coins, Date.now());
   assert.equal(s.xp, s.account.trades * XP.trade + s.account.wins * XP.win);
 });
+test('nobody becomes champion without trades on the newest coins', () => {
+  const coins = market(60, 21), { check } = split(coins);
+  // The newest coins die at once, so no order can be filled there.
+  for (const t of check) t.bars = t.bars.slice(0, 3).map((b) => [...b.slice(0, 5), 0.1]);
+  let s = { ...fresh(), champion: begin(1) };
+  for (let i = 0; i < 5; i++) s = evolve(s, coins, T * 1000 + i);
+  assert.equal(s.champion.id, 'origin');
+});
