@@ -1,15 +1,26 @@
-# SELENE Genesis · 2.0
+# SELENE
 
-[Open SELENE](https://selene-mu.vercel.app/) · [Genesis Lab](https://selene-mu.vercel.app/app?preview=1&tab=agent) · [My agent](https://selene-mu.vercel.app/app?preview=1&tab=identity)
+**An AI agent that learns to trade new Solana memecoins by evolution.**
 
-Explore the first hour of new Solana pools. The public demo opens without a wallet. The preview parameter selects a local demo profile on the production site.
+[Open SELENE](https://selene-mu.vercel.app/) · [Genesis Lab](https://selene-mu.vercel.app/app?preview=1&tab=agent) · [Terminal](https://selene-mu.vercel.app/app?preview=1&tab=trade) · [Every training pass, public](https://github.com/hzpwe/selene-observer)
 
-- **Trading → New pairs · SOL** scans Solana pools every minute while visible. CoinGecko Pro supplies onchain pools and closed candles when configured. The signed pool selection expires after the first hour. SOL replay is a separate historical XPAY simulation. No wallet funds are used.
+No wallet is needed. All links above open the full demo.
 
-  The manual paper account starts with 1 virtual SOL per browser tab and fills at the next minute close with the displayed fees and slippage limit. Next to it, your own copy of Selene trades another virtual SOL with the current champion genome on the coins the tab can see.
-- **Genesis Lab** shows a trading agent that evolves on live memecoins. See [Live evolution](#live-evolution). The dated 13 December experiments stay in the archive at the bottom of the page.
-- **My agent → Market memory** reads the [public observer](https://github.com/hzpwe/selene-observer) every 90 seconds while visible. Check the scan timestamp. The worker requests a run every five minutes but updates may be delayed. Reading the report does not trigger a scan or train a model.
-- **Leaders** includes a historical comparison of holding periods. Signed-in features, live trade streaming and persistent rankings require additional services listed below.
+![Genesis Lab](docs/screenshots/genesis.jpg)
+
+64 trading genomes compete on live pump.fun coins around the clock. The fittest one trades a paper account. Every losing trade gets a named mistake, and that mistake rewrites the genes behind it. A change survives only if it also wins on newer coins.
+
+| Screen | What it does |
+|---|---|
+| **Genesis Lab** | The champion's 13 genes as a living helix, the family tree of every generation, what each mistake changed, open and closed paper trades |
+| **Trading** | A live terminal: new, final stretch and migrated coins seconds after launch, filters, 1 second candles, trades, holder bubble map with clusters, KOL and developer traces, one click paper orders |
+| **My agent** | Level and experience. At level 2 you can take the genome to your own wallet: Selene calls entries and exits, you approve each order on Jupiter or in Phantom. She never holds keys or funds |
+| **Leaders** | The 12 fittest genomes alive, tested on the same coins |
+| **Ask Selene** | A chat that knows her current genome, trades and lessons, checks any token or wallet |
+
+![Terminal](docs/screenshots/terminal.jpg)
+
+**Levels.** A closed paper trade gives 5 XP, a win 15, a lesson that survives its check 20. Experience alone never opens a level: the last 20 trades together must also end in profit after all costs.
 
 ## Live evolution
 
@@ -23,6 +34,8 @@ Selene learns to trade new memecoins by natural selection. The engine is [darwin
 6. **Prove it.** Parents are ranked on the older 70% of coins by a lower confidence bound of the average trade. A challenger replaces the champion only if it also beats it on the newest 30%.
 7. **Trade forward.** The champion's paper account takes only coins and candles that appear after it was chosen. It risks 5% of the account when its edge held on the newer coins and 1% when it did not.
 
+Evolution does not start from zero. The first genome is a fast scalping style measured on 90 real closed trades: entry about 47 seconds after launch, first sale near +16%, losses cut near −27%. It won 47% of the time and still lost money, so it is the baseline to beat. My agent compares both on the same coins. One minute candles cannot reproduce entries in the first seconds, so her entry window starts at one minute.
+
 This is paper trading on past and current candles. Repeated checks on the newer coins can still favour lucky genomes, which is why the forward account is shown separately. Real fills, failed transactions and priority fees can be worse.
 
 ## Start locally
@@ -35,24 +48,13 @@ npm test
 npm run dev
 ```
 
-Open [Genesis Lab](http://localhost:3000/app?preview=1&tab=agent) without a wallet. Choose **Replay · 13 Dec**, reset and step through eight candles. The first seven signals collect evidence or skip. The eighth simulates an entry. Advance five more minutes to inspect the outcome. The 59 [XPAY candles](relay/evolution/snapshots/xpay-sol.json) come from CoinGecko onchain data for [the PumpSwap pool](https://www.geckoterminal.com/solana/pools/CRy5q5VjHXmpZKkNPwnDJ7W4mKnsr2Tmg81iGNGsEXzh) in native SOL. The replay has isolated memory.
+Open [Genesis Lab](http://localhost:3000/app?preview=1&tab=agent). To see the public training state locally, start with `SELENE_OBSERVER=github npm run dev`. To train your own agent, set `COINGECKO_API_KEY` and `COINGECKO_PLAN=pro`, keep the app running and repeat `node relay/evolve.mjs`. It writes to `.selene/`.
 
-**Latest scan** checks the newest Solana pools every minute while the lab is visible. The server reads up to eight pages of new pools until it finds an eligible pair at least four minutes old. It requests candles for one high-volume eligible pool, preferring at least four minutes of age. Missing data or a provider cooldown pauses fresh signals. Closed candles from the first hour feed a small adaptive rule. For each candle direction it compares one-, five- and ten-minute holds using settled outcomes, requiring at least three examples and positive mean after fees. Entry is the next open. Missing minutes invalidate that observation. The last 2,000 outcomes persist in this browser. Samples can overlap and pool selection is retrospective. This is exploratory evidence. Browser collection pauses when the lab is closed.
-
-**Background observations.** On Node 22.12+ run `npm run observe` alongside the app from the repository root, or `npm run observe -- --once` on a schedule. Run one writer per directory. The optional worker uses public GeckoTerminal data by default. It revisits one due pool per pass after 12 minutes and samples one new pool. It stores derived outcomes in `.selene/observer.json` via atomic rename. My agent → Market memory shows the latest scan and mean returns over up to 2,000 overlapping outcomes from the past day. There are no wallet identifiers, chat messages or user trades in this file. Vercel reads the public hzpwe/selene-observer snapshot when available. Set `SELENE_OBSERVER=github` to use that source locally. After 30 minutes without a successful scan the report is marked stale and excluded from live decisions. Local observations and the dated replay still work independently. Fresh shared outcomes are combined with browser observations by pool, time and horizon only for live analysis. The replay never trains on them.
-
-**Trading → SOL replay** starts with 1 simulated SOL. Green amounts buy in one click. Advance one minute, then click a red percentage to sell. The pencil edits the active P1–P3 preset in this browser. The gear opens RPC, slippage and fee settings. Execution checks the next open against your slippage limit and deducts 1% per side plus the configured priority fee and tip. Replay positions last for the browser tab. RPC testing reads a slot only. The streaming terminal requires the relay.
-
-**My agent → Play** steps through XPAY candles. The bars compare completed 1, 5 and 10 minute outcomes after matching candle directions. The live count reads local storage. Replaying a candle does not add to that count.
-
-**Evolution map** is a separate 32-strategy benchmark. Select a node to inspect its validation return and parents. The December 13 benchmark predates the first-hour entry rule and includes older pools. **Test yesterday** requests a new benchmark and falls back to the dated sample if unavailable.
+The public agent runs the same script in [GitHub Actions](https://github.com/hzpwe/selene-observer/actions). It reads candles through the deployed site, so the API key never leaves the server.
 
 ## Built from 1 December 2026 for Long Tail
 
-The existing terminal and portrait are the starting point. Genesis Lab adds a separate research agent that evolves 32 trading rules over eight rounds, compares a candidate against fixed rules on a held-out period and visualizes the genes, test curves and source pools. The opt-in signed-in spot experiments support memory and forward commitments. The DEX replay is retrospective, unranked and never trades.
-
-![SELENE overview](docs/screenshots/overview.jpg)
-![Genesis Lab](docs/screenshots/genesis.jpg)
+The terminal, the evolution engine, the portrait and the public training log were built for this hackathon. The dated 13 December experiments that came first are kept in the archive at the bottom of Genesis Lab.
 
 ## How Solana is used
 
@@ -63,7 +65,7 @@ Genesis filters for Solana pools quoted in wrapped SOL on PumpSwap and pump.fun.
 - Set a private random `SESSION_SECRET` of at least 32 characters for signed sessions. Phantom signs a login challenge. Privy uses `NEXT_PUBLIC_PRIVY_APP_ID` and verifies the access token server-side.
 - Set `DATABASE_URL` to an isolated PostgreSQL database for authenticated history, XP and ranking. Remote connections require trusted TLS. Without storage the lab offers preview only.
 - The existing [relay](relay/README.md) supplies live token trades to the terminal when configured through `NEXT_PUBLIC_RELAY_URL`. PumpPortal launch metadata alone cannot populate a trade chart. SOL/USDC is an approximate USD reference. Manual paper positions use browser storage under a separate versioned key. Earlier local positions are left untouched. Simulated exits require an open terminal and fresh quotes.
-- Wallet style analysis depends on the existing Helius and CoinGecko configuration. The optional language model and voice integrations retain their existing environment variables. Chat has a built-in fallback. Voice can use browser speech synthesis when recorded audio is unavailable.
+- Wallet style analysis depends on the existing Helius and CoinGecko configuration. The chat uses Gemini through `GEMINI_API_KEY`. Chat has a built-in fallback. 
 
 All trades in the public demo are simulated.
 
@@ -95,10 +97,6 @@ The existing terminal and wallet analysis use CoinGecko where configured. Genesi
 
 The wallet profile also uses CoinGecko pool data to date each coin the wallet traded, so entry age and market cap at entry are estimates.
 
-## Archive trading and loss review
-
-Open Trading and choose Older practice sessions. The legacy account starts at 1,000 simulated dollars. XPAY, TENEO and LOOP use sampled four-minute opens within their first hours on 13 December. Orders fill at the displayed sampled price with a 1% fee per side, without depth or slippage. Leaving practice clears the book. This manual simulation is independent of Genesis performance.
-
-Genesis groups training trades by the position of the signal close within its candle, split halfway between the candidate threshold and 1. Each group needs ten observations. It tests excluding the worse negative group on validation and only reports a separate holdout if both scores exist, marks are fresh, score improves and drawdown does not increase. This diagnostic never changes the ranked strategy. The archive rejects the filter. It has no social feed, trader identities or live execution.
+## Wallet analysis
 
 Wallet analysis estimates closed cycles from simple SOL balance changes and a single wallet token transfer. It excludes unmatched partial positions. Limited history, fees, airdrops, transfers, same-second ordering and complex routes can distort or omit results.

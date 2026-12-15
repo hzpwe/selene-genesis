@@ -123,11 +123,19 @@ function BubbleMap({ t, g }: { t: Tok; g: ReturnType<typeof groups> }) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [linked]);
-  const pos = (e: React.PointerEvent) => { const r = svg.current!.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const pos = (e: React.PointerEvent) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return { x: p.x, y: p.y }; };
+  // Zoom to the bubbles that exist, so a young coin with few holders still fills the panel. The view glides instead of jumping.
+  const view = useRef([0, 0, W, H]);
+  if (nodes.current.length) {
+    const n = nodes.current, x0 = Math.min(...n.map(a => a.hx - a.r)) - 22, x1 = Math.max(...n.map(a => a.hx + a.r)) + 22, y0 = Math.min(...n.map(a => a.hy - a.r)) - 22, y1 = Math.max(...n.map(a => a.hy + a.r)) + 22;
+    const w = Math.max(x1 - x0, 170), h = Math.max(y1 - y0, 140), to = [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
+    view.current = view.current.map((v, i) => v + (to[i] - v) * .08);
+  }
+  const place = (n: Node) => { const m = svg.current?.getScreenCTM(), b = svg.current?.parentElement?.getBoundingClientRect(); if (!m || !b) return { left: 0, top: 0 }; const q = new DOMPoint(n.x, n.y).matrixTransform(m); return { left: Math.min(q.x - b.left + 12, b.width - 222), top: Math.min(q.y - b.top + 12, b.height - 170) }; };
   const ns = nodes.current, by = new Map(ns.map(n => [n.w, n]));
   const lines: [Node, Node][] = []; g.filter(x => x.kind !== 'sniper').forEach(c => { const ws = c.wallets.map(w => by.get(w)).filter(Boolean) as Node[]; ws.forEach((a, i) => ws.slice(i + 1, i + 3).forEach(b => lines.push([a, b]))); });
   return <div className="bm-map">
-    <svg ref={svg} viewBox={`0 0 ${W} ${H}`} onPointerMove={e => { const d = drag.current; if (!d) return; const p = pos(e); d.x = p.x; d.y = p.y; wake.current(); }} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; setHover(null); }}>
+    <svg ref={svg} viewBox={view.current.map(v => v.toFixed(1)).join(' ')} onPointerMove={e => { const d = drag.current; if (!d) return; const p = pos(e); d.x = p.x; d.y = p.y; wake.current(); }} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; setHover(null); }}>
       <defs><filter id="bmgl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" /></filter>
         {ns.filter(n => n.kind === 'kol' || n.kind === 'dev').map(n => <clipPath key={n.w} id={'bc' + n.w.slice(0, 8)}><circle cx={n.x} cy={n.y} r={n.r} /></clipPath>)}</defs>
       {lines.map(([a, b], i) => <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="bm-ln" />)}
@@ -145,7 +153,7 @@ function BubbleMap({ t, g }: { t: Tok; g: ReturnType<typeof groups> }) {
         </g>;
       })}
     </svg>
-    {hover && <div className="bm-tip" style={{ left: `${Math.min(hover.x / W * 100, 62)}%`, top: `${Math.min(hover.y / H * 100 + 4, 70)}%` }}>
+    {hover && <div className="bm-tip" style={place(hover)}>
       <div className="h"><Avatar w={hover.w} size={32} /><div><b>{hover.kind === 'dev' ? 'Developer' : hover.kind === 'kol' ? label(hover.w) : hover.kind === 'bundle' ? 'Linked wallet' : 'Holder'}</b><small>{short(hover.w)}</small></div></div>
       <div className="row">Holds<i>{hover.p.toFixed(2)}%</i></div>
       <div className="row">Bought<i>{usd(t.trades.filter(x => x.w === hover.w && x.buy).reduce((a, x) => a + x.usd, 0))}</i></div>

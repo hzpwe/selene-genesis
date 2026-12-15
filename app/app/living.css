@@ -153,7 +153,17 @@
 :root .dash.pro .tx-side .bm-tabs { gap: 16px; padding: 0 14px; min-height: 42px; }
 :root .dash.pro .tx-side .bm-tok { padding: 10px 14px 0; }
 :root .dash.pro .tx-side .bm-map { min-height: 220px; }
-:root .dash.pro .tx-grid { height: calc(100svh - 118px); min-height: 820px; }
+:root .dash.pro .tx-grid { height: calc(100svh - 112px); min-height: 960px; }
+.tx-side .bm .bm-c { fill: rgba(240, 230, 216, 0.17); stroke: rgba(240, 230, 216, 0.55); }
+.tx-side .bm .bm-map { align-items: center; padding-bottom: 34px; }
+.tx-side .bm .bm-legend { left: 14px; bottom: 11px; gap: 12px; flex-wrap: wrap; }
+.tx-side .ticket .insight { display: none; }
+@media (min-width: 1640px) {
+  :root .dash.pro .tx-grid { grid-template-columns: 320px minmax(0, 1fr) minmax(380px, 25vw) 340px; min-height: 720px; }
+  .tx-side { display: contents; }
+  :root .dash.pro .tx-side .bm { order: 3; min-height: 0; }
+  :root .dash.pro .tx-side .ticket { order: 4; align-self: start; max-height: 100%; }
+}
 
 @media (max-width: 1080px) {
   .gnx-train .gnx-two { grid-template-columns: minmax(0, 1fr); }
