@@ -86,9 +86,11 @@ import type { Auth } from './sign-in';
 const SignIn = dynamic(() => import('./sign-in'), {
   loading: () => <div className="entry-wait">Opening sign in…</div>,
 });
+// Accounts are switched off for now. Everyone opens the full demo. Set to false to bring sign-in back.
+const DEMO_ONLY = true;
 export default function Page() {
   const [preview, setPreview] = useState<boolean | null>(null);
-  useEffect(() => setPreview(new URLSearchParams(location.search).get('preview') === '1'), []);
+  useEffect(() => setPreview(DEMO_ONLY || new URLSearchParams(location.search).get('preview') === '1'), []);
   if (preview === null)
     return (
       <div className="entry-wait" role="status">
@@ -491,7 +493,7 @@ function Dashboard({
   });
   useEffect(() => {
     const url = new URL(location.href);
-    if (url.searchParams.get('preview') === '1') {
+    if (DEMO_ONLY || url.searchParams.get('preview') === '1') {
       url.searchParams.set('tab', tab);
       if (tab !== 'agent') url.hash = '';
       history.replaceState(history.state, '', url);
@@ -815,7 +817,7 @@ function Dashboard({
         >
           ?
         </button>
-        <button
+        {!DEMO_ONLY && <button
           className="tx-icon"
           onClick={onLogout}
           title={pk === 'demo' ? 'Exit demo' : 'Sign out'}
@@ -824,7 +826,7 @@ function Dashboard({
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
           </svg>
-        </button>
+        </button>}
       </header>
       {tab === 'trade' ? (
         <>

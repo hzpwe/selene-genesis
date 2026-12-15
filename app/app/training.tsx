@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { EXAM, MISTAKES, ORIGIN, XP, names, progress, toUnit } from '@/relay/evolution/darwin.mjs';
 import { clock, pct, price } from './launch-chart';
+import { SiriWave } from '@/components/ui/siri-wave';
 import { GENE, type Gene } from './genes';
 import { useEvolution, type EvolutionState } from './use-evolution';
 import { readTaken, useCopy, writeTaken, type Call, type Taken } from './use-copy';
@@ -59,7 +60,7 @@ function Real({ s }: { s: EvolutionState }) {
 export function LevelBar({ s }: { s: EvolutionState }) {
   const p = rank(s);
   return <div className="gnx-level">
-    <div><strong>Level {p.level}</strong><span>{p.xp}{p.need ? ' of ' + p.need : ''} XP</span></div>
+    <div><strong><SiriWave variant="fluid-dots" width={78} scale={1} className="gnx-drops" />Level {p.level}</strong><span>{p.xp}{p.need ? ' of ' + p.need : ''} XP</span></div>
     <div className="gnx-bar"><i style={{ width: p.done * 100 + '%' }} /></div>
     <p>{p.need && p.xp >= p.need && !p.exam.passed ? `Enough experience. She also needs her last ${EXAM} trades to end in profit.` : `A trade gives ${XP.trade} XP, a win ${XP.trade + XP.win}, a lesson that survives its check ${XP.lesson}.`}</p>
   </div>;

@@ -4,7 +4,7 @@
 
 [Open SELENE](https://selene-mu.vercel.app/) · [Genesis Lab](https://selene-mu.vercel.app/app?preview=1&tab=agent) · [Terminal](https://selene-mu.vercel.app/app?preview=1&tab=trade) · [Every training pass, public](https://github.com/hzpwe/selene-observer)
 
-No wallet is needed. All links above open the full demo.
+No wallet or account is needed. Accounts are switched off for now, so everyone gets the full demo.
 
 ![Genesis Lab](docs/screenshots/genesis.jpg)
 
@@ -62,7 +62,6 @@ The terminal, the evolution engine, the portrait and the public training log wer
 - The terminal reads every swap of a followed pool with its wallet and block. From that it builds the holder bubble map, launch bundles, snipers, and the developer's trades.
 - Helius RPC reads the pump.fun bonding curve account for Mayhem mode and cashback flags, a developer's previous launches and wallet balances.
 - Wallet analysis rebuilds closed trades of any public wallet from its own swaps.
-- Sign in with a Solana wallet, or with Google, X or email and get an embedded one through Privy.
 - At level 2 a user can trade the genome's calls from their own wallet through Jupiter or Phantom. Orders are always approved by the user.
 
 ## Configuration

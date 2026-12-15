@@ -4,6 +4,7 @@
 import { tradeAnswer, tradeQuestion } from './trade-answer';
 import { useEffect, useRef, useState } from 'react';
 import { HandoffBeam, createSimulatedVoice, type BeamPhase } from '@/components/ui/handoff-beam';
+import { SiriWave } from '@/components/ui/siri-wave';
 import { ThinkingOrb, type OrbState } from '@/components/ui/thinking-orb';
 const TALK = typeof window !== 'undefined' ? createSimulatedVoice(29) : undefined;
 
@@ -104,6 +105,7 @@ export function Tour({onClose}:{onClose:()=>void}){
 // ── Chat with SELENE ──────────────────────────────────────
 type Msg = { role: 'user' | 'assistant'; content: string; privateTrade?: boolean; card?: any; wallet?: any };
 const SUGG = ['What’s hot right now?', 'How do you trade?', 'What did your last mistake teach you?'];
+// (chat) the wave is her voice without sound: calm while she listens, fast while she thinks and answers
 export function AskChat({ open, onClose, onAdvice, demo }: { demo: boolean; open: boolean; onClose: () => void; onAdvice?: (tips: Tip[], who: string) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem('selene:chat') || '[]'); } catch { return []; } });
   const [v, setV] = useState(''), [busy, setBusy] = useState(false), [mode, setMode] = useState(''), end = useRef<HTMLDivElement>(null), inp = useRef<HTMLTextAreaElement>(null);
@@ -142,6 +144,7 @@ export function AskChat({ open, onClose, onAdvice, demo }: { demo: boolean; open
   };
   return <aside className={'ask' + (open ? ' on' : '')} inert={!open} aria-hidden={!open} aria-label="Chat with SELENE">
     <div className="ask-h"><img src="/selene.jpg" alt="" width={40} height={40}/><div><b>SELENE</b><small>{mode === 'llm' ? 'Solana assistant' : 'Solana, tokens and wallets'}</small></div><span className="sp" />{msgs.length > 0 && <button className="tx-link" onClick={() => setMsgs([])}>Clear</button>}<button className="tx-x" onClick={onClose} aria-label="Close chat">×</button></div>
+    {open && <div className="ask-wave"><SiriWave variant="wave" width={440} height={msgs.length ? 96 : 190} speed={phase === 'thinking' ? 2.1 : phase === 'speaking' ? 1.5 : 0.55} /></div>}
     <div className="ask-body">
       {!msgs.length && <div className="ask-hi"><p>Ask me about a new pair or paste a public Solana wallet address to explore its trades.</p><div className="ask-sugg">{SUGG.map(s => <button key={s} onClick={() => send(s)}>{s.length > 46 ? s.slice(0, 44) + '…' : s}</button>)}</div></div>}
       {msgs.map((m, i) => <div key={i} className={'ask-m ' + m.role}><p>{m.content}</p>
@@ -153,7 +156,7 @@ export function AskChat({ open, onClose, onAdvice, demo }: { demo: boolean; open
     </div>
     <HandoffBeam phase={phase} level={phase === 'speaking' ? TALK : 0} analyser={an} radius={14} className="ask-beam">
     <form className="ask-in" onSubmit={e => { e.preventDefault(); send(v); }}>
-      <textarea ref={inp} rows={1} value={v} onChange={e => setV(e.target.value)} onFocus={() => !busy && !rec && setPhase('listening')} onBlur={() => !busy && !rec && setPhase('idle')} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(v); } }} placeholder="Ask, speak, or paste a CA or wallet" aria-label="Message" />
+      <textarea ref={inp} rows={1} value={v} onChange={e => setV(e.target.value)} onFocus={() => !busy && !rec && setPhase('listening')} onBlur={() => !busy && !rec && setPhase('idle')} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(v); } }} placeholder="Ask or paste an address" aria-label="Message" />
       {typeof window!=='undefined' && ((window as any).SpeechRecognition||(window as any).webkitSpeechRecognition) && <button type="button" className={'ask-mic' + (rec ? ' on' : '')} onClick={mic} aria-label="Speak to SELENE"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></button>}
       <button className="tx-go xs" disabled={busy || !v.trim()}>Send</button>
     </form></HandoffBeam>

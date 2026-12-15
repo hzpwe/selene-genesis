@@ -93,6 +93,8 @@
 .gnx-level { margin-top: 34px; }
 .gnx-level > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .gnx-level strong { font: 500 26px/1.1 var(--body-face); letter-spacing: -0.04em; }
+.gnx-level strong { display: flex; align-items: center; gap: 10px; }
+.gnx-drops { margin: -22px -6px -22px -14px; -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%); mask-image: radial-gradient(circle, #000 45%, transparent 70%); }
 .gnx-level span { color: var(--dim); }
 .gnx .gnx-level p { font-size: 13px; color: var(--dim); margin-top: 8px; }
 .gnx-top + .gnx-level { max-width: 560px; }
@@ -139,6 +141,9 @@
 .gnx-lead li strong { font-weight: 500; font-size: 18px; text-align: right; }
 
 :root .dash.pro .identity .prof { max-width: none; margin-inline: 0; }
+
+/* Her wave in the chat */
+.ask-wave { flex: none; display: flex; justify-content: center; overflow: hidden; border-bottom: 1px solid #ffffff14; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 
 /* Terminal: what she is doing, and the holder map next to the order form */
 .gnx-strip { --mint: #83e5c4; --loss: #ff879d; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; min-height: 44px; padding: 6px 18px; border-bottom: 1px solid #ffffff1c; font: 14px var(--body-face); color: #bdb7ae; font-variant-numeric: tabular-nums; }
