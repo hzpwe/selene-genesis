@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import bs58 from 'bs58';
 import dynamic from 'next/dynamic';
-const NewPairs = dynamic(() => import('./new-pairs'));
-const SolReplay = dynamic(() => import('./sol-replay'));
+import Strip from './strip';
+import Training from './training';
 
 
 import Brain from './brain';
@@ -13,7 +13,6 @@ import { DEF, DEF_ON } from './agents';
 import Profile from './profile';
 import Genesis from './genesis';
 import { NAME, NAME_RU } from '@/lib/brand';
-import { setVoice, voiceOn, startVoice, voiceFromLog } from '@/lib/voice';
 import Bubbles from './bubbles';
 import { freshPair } from '@/relay/evolution/launch-window.mjs';
 import { Feed, Chart as TxChart, TradePanel, Toasts, k$, tradeProfile, autoExit } from './term';
@@ -412,40 +411,6 @@ function Cabinet({ auth, preview = false }: { auth: Auth; preview?: boolean }) {
   );
 }
 
-function VoiceBtn() {
-  const [on, setOn] = useState(false);
-  const [talk, setTalk] = useState(false);
-  useEffect(() => {
-    setOn(voiceOn());
-    startVoice();
-    const f = (e: any) => setTalk(!!e.detail);
-    window.addEventListener('voice:speak', f);
-    return () => window.removeEventListener('voice:speak', f);
-  }, []);
-  return (
-    <button
-      className={'voice' + (on ? ' on' : '') + (talk ? ' talk' : '')}
-      aria-pressed={on}
-      aria-label={on ? "Mute Selene" : "Let Selene speak"} title={on ? "Mute Selene" : "Let Selene speak"}
-      onClick={() => {
-        setVoice(!on);
-        setOn(!on);
-      }}
-    >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      >
-        <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />
-      </svg>
-    </button>
-  );
-}
 function Connect({
   onConnect,
   onLogin,
@@ -520,8 +485,6 @@ function Dashboard({
 }) {
   const s = st.s;
   const [profile, setProfile] = useState<any>(null);
-  const [mode, switchMode] = useState<'sol' | 'relay' | 'pairs'>('pairs');
-  const practice = mode !== 'relay';
   const [tab, setTab] = useState<'trade' | 'agent' | 'identity' | 'board'>(() => {
     const value = new URLSearchParams(location.search).get('tab');
     return value === 'agent' || value === 'identity' || value === 'board' ? value : 'trade';
@@ -538,7 +501,6 @@ function Dashboard({
   useEffect(()=>{
     function visit(e:CustomEvent) {
       if(!['trade','agent','identity'].includes(e.detail))return;
-      if(e.detail==='trade')switchMode('pairs');
       const url=new URL(location.href);
       url.hash='';
       history.replaceState(history.state,'',url);
@@ -557,6 +519,9 @@ function Dashboard({
     jr: [{ t: Date.now(), who, c, text }, ...x.jr].slice(0, 80),
   });
 
+  const [selMint, setSelMint] = useState<string | null>(null);
+  const selRef = useRef<string | null>(null);
+  selRef.current = selMint;
   const [solUsd, setUsd] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -573,7 +538,11 @@ function Dashboard({
     spot();
     const timer = setInterval(spot, 30000);
     const mark = setInterval(() => {
+      // The coin on the chart stays for its first hour, even when nobody trades it
       live.keep = new Set(stRef.current.pos.map((p) => p.mint));
+      const shown = selRef.current && live.toks.get(selRef.current);
+      if (shown && Date.now() - (shown.mig || shown.born) < 3600000) live.keep.add(shown.mint);
+      else if (selRef.current && !shown) setSelMint(null);
       live.gc();
       for (const t of live.toks.values()) {
         const pair = pairOf(t, live.solUsd);
@@ -609,15 +578,6 @@ function Dashboard({
       clearInterval(mark);
     };
   }, []);
-  const [selMint, setSelMint] = useState<string | null>(null);
-  const lastSpoken = useRef(st.jr[0]?.t || 0);
-  useEffect(() => {
-    const item = st.jr[0];
-    if (item && item.t > lastSpoken.current) {
-      lastSpoken.current = item.t;
-      voiceFromLog(item.text, item.c);
-    }
-  }, [st.jr]);
   const total = st.real + st.pos.reduce((sum, p) => sum + p.size * (p.px / p.entry - 1), 0);
   function close(x: State, pool: string, pct: number, reason: string) {
     if (!(pct > 0 && pct <= 100)) return x;
@@ -815,8 +775,7 @@ function Dashboard({
         </nav>
         <span className="sp" />
         <button type="button" className="tone-trigger" aria-label="Accent color" title="Accent color" aria-haspopup="dialog"/>
-        <VoiceBtn />
-        {tab === 'trade' && !practice && (
+        {tab === 'trade' && (
           <>
             <span className="tx-stat">
               <i className={live.up ? '' : 'off'} />
@@ -830,15 +789,15 @@ function Dashboard({
             )}
           </>
         )}
-        {tab === 'trade' && !practice && (
+        {tab === 'trade' && (
           <>
             <span className="tx-pill">
               <span className="m">PnL</span>
               <b className={total >= 0 ? 'up' : 'dn'}>{sol(total)}</b>
             </span>
-            <button className="tx-pill" onClick={() => toggle(st.paused)} aria-pressed={!st.paused}>
+            <button className="tx-pill" title={`Sells your open positions by your settings: stop −${s.stop}%, first take at ${s.l1x}x, out after ${s.holdMinutes} min`} onClick={() => toggle(st.paused)} aria-pressed={!st.paused}>
               <span className="tx-orb" />
-              Exits
+              Auto sell
               <span className={'tx-sw xs' + (st.paused ? '' : ' on')}>
                 <i />
               </span>
@@ -869,23 +828,7 @@ function Dashboard({
       </header>
       {tab === 'trade' ? (
         <>
-          <div className="modebar">
-            <button aria-pressed={mode==='pairs'} onClick={()=>switchMode('pairs')}>New pairs · SOL</button>
-            {live.hasRelay ? (
-              <button aria-pressed={!practice} onClick={() => switchMode('relay')}>
-                Stream
-              </button>
-            ) : (
-              <button onClick={() => setTab('agent')}>Scan new pairs ↗</button>
-            )}
-            <button aria-pressed={mode === 'sol'} onClick={() => switchMode('sol')}>
-              SOL replay
-            </button>
-
-          </div>
-          {mode==='pairs' && <NewPairs/>}
-          {mode === 'sol' && <SolReplay onLab={() => setTab('agent')} />}
-          {!practice && (
+          <Strip onLab={() => setTab('agent')} />
             <div className="tx-grid" key="t">
               <Feed
                 sel={selMint}
@@ -896,6 +839,7 @@ function Dashboard({
                 onBuy={buyNow}
               />
               <TxChart mint={selMint} entry={posOf?.entry} />
+              <div className="tx-side">
               <TradePanel
                 mint={selMint}
                 pos={posOf}
@@ -906,11 +850,10 @@ function Dashboard({
                 onSell={sellPart}
                 onToggle={toggle}
                 onEdit={() => setTab('identity')}
-              >
-                <Bubbles mint={selMint} />
-              </TradePanel>
+              />
+              <Bubbles mint={selMint} />
+              </div>
             </div>
-          )}
         </>
       ) : tab === 'agent' ? (
         <div className="tx-agent reveal" key="lab">
@@ -920,7 +863,8 @@ function Dashboard({
           <div className="tx-agent identity reveal" key="identity">
             <div className="id-top"><div><small>{demo?'Local profile':'Profile'} · Solana</small><h1>My agent</h1></div>
             <button onClick={()=>setTab('agent')}>Open Genesis Lab ↗</button></div>
-            {agent && <Agent agent={agent} demo={demo} wallet={wallet} onSave={onSaveAgent} />}
+            <Training onLab={() => setTab('agent')} />
+            {agent && <Agent agent={agent} wallet={wallet} onSave={onSaveAgent} />}
             <Profile
               onProfile={setProfile}
               st={st}
@@ -937,7 +881,7 @@ function Dashboard({
         </div>
       ) : (
         <div className="reveal tx-board" key="b">
-          <Leaderboard me={demo?undefined:agent?.name} />
+          <Leaderboard />
         </div>
       )}
       <p className="disc">Solana · Data provided by CoinGecko</p>

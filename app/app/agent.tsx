@@ -1,11 +1,10 @@
 'use client';
-// Agent replay and leaderboard.
-import { useEffect, useMemo, useState } from 'react';
-import {useObserver} from './use-observer';
-import {pct,clock} from './launch-chart';
-import Fingerprint from './fingerprint';
-import sample from '@/relay/evolution/snapshots/xpay-sol.json';
-import {review} from '@/relay/evolution/intrahour.mjs';
+// Agent name, wallet and the ranking of living genomes.
+import { useEffect, useState } from 'react';
+import { pct } from './launch-chart';
+import { useEvolution } from './use-evolution';
+import { MISTAKES } from '@/relay/evolution/darwin.mjs';
+import './living.css';
 
 import { skin, levelOf, type Skin } from '@/lib/xp';
 
@@ -56,112 +55,30 @@ export function NameAgent({ onSave, initial = '' }: { onSave: (name: string) => 
   </div>;
 }
 
-export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow; onSave: (p: { name?: string; skin?: string }) => Promise<string | void>; demo?: boolean; wallet?: WalletInfo | null }) {
+export default function Agent({ agent, onSave, wallet }: { agent: AgentRow; onSave: (p: { name?: string; skin?: string }) => Promise<string | void>; wallet?: WalletInfo | null }) {
   const [name,rename]=useState(agent.name), [msg,note]=useState('');
-  const [minute,seek]=useState(7), [playing,play]=useState(false);
-  const observer=useObserver(), report=observer?.report;
-  const [memory,remember]=useState<number|null>(null);
-  useEffect(()=>{
-    try {
-      const rows=JSON.parse(localStorage.getItem('selene:sol-window:v1')||'[]');
-      if(Array.isArray(rows))remember(rows.length);
-    } catch {}
-  },[]);
-  useEffect(()=>{
-    if(!playing)return;
-    if(minute>=sample.bars.length){play(false);return}
-    const timer=setTimeout(()=>seek(minute+1),1500);
-    return ()=>clearTimeout(timer);
-  },[minute,playing]);
-  const result=useMemo(()=>review({...sample,bars:sample.bars.slice(0,minute)}),[minute]);
-  const candle=sample.bars[minute-1], last=result.moves.at(-1);
-  const move=last?.t===candle.t?last:null;
-  const decision=!move?'Replay complete':move.count<3?'Collecting examples':move.enter?'Simulate entry':'Skip this entry';
   return <>
-    <section className="mind">
-      <div className="mind-face">
-        <img src="/selene.jpg" alt="Selene"/>
-        <form onSubmit={async e=>{e.preventDefault();if(name.trim()!==agent.name)note(await onSave({name:name.trim()})||'Saved')}}>
-          <input aria-label="Agent name" maxLength={20} value={name} onChange={e=>{rename(e.target.value);note('')}}/>
-          {name.trim()!==agent.name && <button>Rename</button>}
-          <span role="status">{msg}</span>
-        </form>
-        <div className="memory-note"><b>{memory??'—'}</b><span>Live outcomes saved on this device<br/>Replay stays separate</span></div>
-      </div>
-      <div className="mind-run">
-        <header><span>XPAY / SOL　 ·　 Replay</span><time>{clock(candle.t)} UTC</time></header>
-        <h2>{decision}</h2>
-        <p>{!move?'The first hour is over. Replay from the start to follow every decision.':move.count<3?'I need at least three completed examples after the same candle direction.':move.enter?'The best average after fees is positive. I would enter at the next open and hold for '+move.minutes+' min.':'No tested hold with enough examples has a positive average after fees.'}</p>
-        <div className="mind-track" key={minute}>
-          <div>01　Candle<b>{candle.price>candle.open?'Green':'Red or flat'}</b></div>
-          <div>02　Outcomes<b>{result.history.length}</b></div>
-          <div>03　Best hold<b>{move&&move.count>=3?move.minutes+' min':'—'}</b></div>
-        </div>
-        <small>Average after fees · Matching candles</small>
-        {[1,5,10].map(n=>{
-          const opt=move?.options.find(o=>o.minutes===n);
-          const val=opt?.mean??0;
-          return <div key={n} className="hold-line"><span>{n} min</span><i><em style={{width:Math.min(50,Math.abs(val)*250)+'%',left:val>=0?'50%':'auto',right:val<0?'50%':'auto',background:val<0?'#fa887e':'var(--accent)'}}/></i><b>{opt?.count?pct(val):'—'}</b><span>×{opt?.count??0}</span></div>
-        })}
-        <div className="play-line"><button onClick={()=>{if(minute===sample.bars.length)seek(1);play(!playing)}}>{playing?'Ⅱ Pause':minute===sample.bars.length?'↻ Restart':'▶ Play'}</button>
-          <input type="range" min={1} max={sample.bars.length} aria-label="Replay candle" value={minute} onChange={e=>{play(false);seek(+e.target.value)}}/>
-          <span>{minute} / {sample.bars.length}</span></div>
-      </div>
-    </section>
-    <details className="observer-summary">
-      <summary>Market memory <span>{report?(observer?.stale?'Last snapshot':report.count+' outcomes · '+report.pools+' pools'):'Device only'}</span></summary>
-      {report?<><p>Last scan {new Date(report.checked).toISOString().slice(0,16).replace('T',' ')} UTC · Last 24 hours, up to 2,000 outcomes.</p>
-        {report.holds.map(h=><div key={h.minutes}><b>{h.minutes} min</b><span>{h.count} samples</span><strong>{h.mean===null?'—':pct(h.mean)}</strong></div>)}
-        <p>Overlapping windows after 1% per side. These are averages, not portfolio returns. {observer?.stale?'Background data is stale and excluded from new decisions.':''} <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko ↗</a></p></>:<p>Shared observations unavailable. Open Genesis Lab to collect closed candles in this browser.</p>}
-    </details>
+    <form className="gnx-name" onSubmit={async e=>{e.preventDefault();if(name.trim()!==agent.name)note(await onSave({name:name.trim()})||'Saved')}}>
+      <img src="/selene.jpg" alt=""/>
+      <label>Your agent’s name<input maxLength={20} value={name} onChange={e=>{rename(e.target.value);note('')}}/></label>
+      {name.trim()!==agent.name && <button>Save name</button>}
+      <span role="status">{msg}</span>
+    </form>
     {wallet && <WalletCard w={wallet}/>}
   </>;
 }
 
-export function Leaderboard({ me }: { me?: string }) {
-  const [scope,setScope]=useState('first');
-  const results=useMemo(()=>{
-    const {history}=review(sample);
-    return [1,5,10].map((minutes,i)=>{
-      const group=history.filter(h=>h.minutes===minutes);
-      const mean=group.reduce((a,r)=>a+r.net,0)/group.length;
-      return {minutes,count:group.length,mean,win:group.filter(r=>r.net>0).length/group.length,
-       genes:{minFlow:.54+i*.19,stop:.007,take:.009,maxHold:60*minutes}};
-    });
-  },[]);
-  const [offline,mark]=useState(false);
-  const [by, setBy] = useState<'pnl' | 'winrate'>('pnl'), [rows, setRows] = useState<AgentRow[] | null>(null), [err, setErr] = useState('');
-  useEffect(() => { let off = false; setRows(null); setErr('');mark(false);if(scope==='first')return;
-    const load = () => fetch('/api/leaderboard?scope='+scope+'&by=' + by).then(r => r.json()).then(j => { if (off) return; setErr(j.ok?'':'Ranking unavailable. Retrying shortly.'); mark(j.db===false); setRows(j.rows||[]); }).catch(()=>{if(!off){setRows([]);setErr('Ranking unavailable. Retrying shortly.')}});
-    load(); const iv = setInterval(load, 30_000); return () => { off = true; clearInterval(iv); }; }, [by,scope]);
-  const top = useMemo(() => (rows || []).slice(0, 3), [rows]);
-  return <div className="lb">
-    <div className="lb-head">
-      <h2>Leaderboard</h2>
-      <div className="ck-tabs">{['first','sol','meme'].map(k=><button key={k} className={scope===k?'on':''} aria-pressed={scope===k} onClick={()=>setScope(k)}>{k==='first'?'First hour':k==='meme'?'Meme history':'SOL history'}</button>)}</div>
-      <div className="ck-tabs" role="tablist">{([['pnl', '7d return'], ['winrate', 'Win rate']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={by === k} className={by === k ? 'on' : ''} onClick={() => setBy(k)}>{scope==='first' && k==='pnl'?'Avg. return':t}</button>)}</div>
-    </div>
-    {err && <p className="err">{err}</p>}
-    {scope==='first'?<>
-      <div className="board-caption"><small>XPAY / SOL　 ·　 13 DEC 2026　 /　 PUMPSWAP</small><h3>Holding periods</h3><p>Three fixed exit rules on the same first hour of trading. Each entry starts at the next open.</p></div>
-      <div className="trial-ranks">{[...results].sort((a,b)=>by==='pnl'?b.mean-a.mean:b.win-a.win).map((r,i)=><div key={r.minutes}>
-        <small>#{i+1}　 /　 {r.count} windows</small>
-        <Fingerprint genes={r.genes}/><h3>{r.minutes} min hold</h3>
-        <strong className={by==='pnl' && r.mean<0?'dn':''}>{((by==='pnl'?r.mean:r.win)*100).toFixed(2)}%</strong>
-        <p>{by==='pnl'?'Average net return':'Positive windows'}</p>
-      </div>)}</div>
-      <p className="fine">Historical comparison · 1% fee per side · Overlapping windows, no portfolio P&amp;L or player ranking. <a href={'https://www.geckoterminal.com/solana/pools/'+sample.source.pool} target="_blank" rel="noreferrer">CoinGecko data ↗</a></p>
-      </>:err?null:!rows ? <p className="fine">Loading agents…</p> : !rows.length ? <p className="fine">{offline?'Community rankings require a connected database. The first-hour comparison is available offline.':'No eligible simulations this week.'}</p> : <>
-      <div className="lb-podium">{top.map((r, i) => <div key={r.name} className={'card lb-p p' + (i + 1) + (r.name === me ? ' me' : '')} style={{ ['--g' as any]: skin(r.skin).glow }}>
-        <em>#{i + 1}</em><Orb s={skin(r.skin)} size={i ? 64 : 84} /><b>{r.name}</b><LevelBadge xp={r.xp} />
-        <strong className={by === 'pnl' ? ((r.wk_pnl || 0) >= 0 ? 'up' : 'dn') : ''}>{by === 'pnl' ? `${(r.wk_pnl || 0) >= 0 ? '+' : '−'}${fmt(Math.abs(r.wk_pnl || 0), 3)}%` : `${Math.round((r.winrate || 0) * 100)}%`}</strong>
-      </div>)}</div>
-      <ol className="card lb-list">{rows.slice(3).map((r, i) => <li key={r.name} className={r.name === me ? 'me' : ''}>
-        <em>{i + 4}</em><Orb s={skin(r.skin)} size={28} /><b>{r.name}</b><LevelBadge xp={r.xp} /><span className="sp" />
-        <small>{by === 'pnl' ? `${r.wk_trades} trades` : `${r.trades} trades`}</small>
-        <strong className={by === 'pnl' ? ((r.wk_pnl || 0) >= 0 ? 'up' : 'dn') : ''}>{by === 'pnl' ? `${(r.wk_pnl || 0) >= 0 ? '+' : '−'}${fmt(Math.abs(r.wk_pnl || 0), 3)}%` : `${Math.round((r.winrate || 0) * 100)}%`}</strong>
-      </li>)}</ol>
-    </>}
-    {scope!=='first'&&<p className="fine">Historical spot simulations in USDC · Last seven complete UTC days. Sum of daily simulated returns and trade-weighted win rate. Minimum 20 holdout trades per run.</p>}
-  </div>;
+const BORN: Record<string,string>={trader:'The starting style',lesson:'Born from a mistake',cross:'Child of two survivors',random:'Random newcomer'};
+// The fittest genomes alive, judged on the same recorded coins
+export function Leaderboard() {
+  const {state:s,failed}=useEvolution();
+  const [by,sort]=useState<'score'|'mean'|'trades'>('score');
+  const last=s?.lineage.at(-1), rows=last?[...last.survivors].sort((a,b)=>(b[by]??-9)-(a[by]??-9)):[];
+  return <section className="gnx gnx-lead">
+    <h1>Leaders</h1>
+    <p>{last?`The 12 fittest genomes of generation ${last.generation}, all tested on the same ${last.coins} recorded memecoins. The champion trades the paper account.`:failed?'The ranking did not load. Trying again in 45 seconds.':'The first ranking appears when the first generation is born in Genesis Lab.'}</p>
+    {last&&<><div className="gnx-tabs" role="group" aria-label="Sort by">{([['score','Reliable'],['mean','Average trade'],['trades','Most active']] as const).map(([k,l])=><button key={k} aria-pressed={by===k} onClick={()=>sort(k)}>{l}</button>)}</div>
+    <ol>{rows.map((r,i)=><li key={r.id} className={r.id===s!.champion?.id?'first':''}><em>{i+1}</em><div><b>{r.id===s!.champion?.id?'The champion':'Genome '+r.id}</b><span>{BORN[r.origin]}{r.lesson?': '+((MISTAKES as Record<string,{label:string}>)[r.lesson]?.label.toLowerCase()):''}</span></div><span>{r.trades} trades</span><strong className={r.mean>=0?'win':'loss'}>{pct(r.mean)}</strong></li>)}</ol>
+    <p className="gnx-fine">Average result per trade after 1.5% costs on each side. “Reliable” ranks by how sure the result is, so one lucky coin does not win. These are tests on recorded coins. The forward paper account is in Genesis Lab.</p></>}
+  </section>;
 }

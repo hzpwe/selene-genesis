@@ -60,7 +60,7 @@ const loadF = (): Filt => { try { return JSON.parse(localStorage.getItem('selene
 const loadP = (): Filt[] => { try { return JSON.parse(localStorage.getItem('selene:tx:fp') || '[]'); } catch { return []; } };
 
 export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string | null; onPick: (m: string) => void; held: string[]; quick: number; onQuick: (v: number) => void; onBuy: (mint: string, sol: number) => void }) {
-  const [, tick] = useState(0), [chip, setChip] = useState<'all' | 'stock' | 'mig'>('all'), [f, setF] = useState<Filt>({}), [draft, setDraft] = useState<Filt>({}), [open, setOpen] = useState(false), [ftab, setFtab] = useState('audit'), [mine, setMine] = useState<Filt[]>([]), [q, setQ] = useState('');
+  const [, tick] = useState(0), [chip, setChip] = useState<'all' | 'final' | 'mig'>('all'), [f, setF] = useState<Filt>({}), [draft, setDraft] = useState<Filt>({}), [open, setOpen] = useState(false), [ftab, setFtab] = useState('audit'), [mine, setMine] = useState<Filt[]>([]), [q, setQ] = useState('');
   const gone = useRef(0);
   useEffect(() => { setF(loadF()); setMine(loadP()); const iv = setInterval(() => { if (!document.hidden) tick(x => x + 1); }, 500); return () => clearInterval(iv); }, []);
   const rerender = useRef(() => tick(x => x + 1)).current;
@@ -79,7 +79,7 @@ export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string
     const keep = r.t.mint === sel || held.includes(r.t.mint);
     if (!keep && r.ageMs > (r.t.mig ? 20 : 10) * 60000) return false;
     if (!keep && r.ageMs > 6000 && now - r.t.last > IDLE) return false;
-    if (r.t.custom) return false; if (chip === 'mig' && !r.t.mig) return false;
+    if (r.t.custom) return false; if (chip === 'mig' && !r.t.mig) return false; if (chip === 'final' && (r.t.mig || r.prog < .3)) return false;
     if (q && !(r.t.sym + ' ' + r.t.name + ' ' + r.t.mint).toLowerCase().includes(q.toLowerCase())) return false;
     return true;
   });
@@ -91,7 +91,7 @@ export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string
   return <div className="tx-panel tx-feed" data-tour="feed">
     <div className="tx-ph"><span className={'tx-dot' + (live.up || live.pumpUp ? '' : ' off')} /><h4>Live · 0–10 min</h4><em className="tx-n">{rows.length}</em><span className="sp" />
       <button className={'tx-chip' + (open || nf ? ' on' : '')} onClick={() => { setDraft(f); setOpen(!open); }} aria-expanded={open}>{I.filt}{nf ? nf : 'Filters'}</button></div>
-    <div className="tx-chips">{([['all', 'All'], ['mig', 'Migrated']] as const).map(([k, l]) => <button key={k} className={'tx-chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l}</button>)}
+    <div className="tx-chips">{([['all', 'New'], ['final', 'Final stretch'], ['mig', 'Migrated']] as const).map(([k, l]) => <button key={k} className={'tx-chip' + (chip === k ? ' on' : '')} onClick={() => setChip(k)}>{l}</button>)}
       </div>
     {open && <div className="tx-fpop" role="dialog" aria-label="Filters">
       <div className="tx-ftabs">{[...FTABS.map(x => [x.id, x.label]), ['mine', 'Mine']].map(([id, l]) => <button key={id} className={ftab === id ? 'on' : ''} onClick={() => setFtab(id)}>{l}</button>)}</div>
@@ -102,7 +102,7 @@ export function Feed({ sel, onPick, held, quick, onQuick, onBuy }: { sel: string
       <div className="tx-ffoot"><span className="m">Matches now: <b>{matches}</b> of {base.length}</span><span className="sp" /><button className="tx-chip" onClick={() => setDraft({})}>Reset</button><button className="tx-chip go" onClick={() => { save(draft); setOpen(false); }}>Apply</button></div>
     </div>}
     <div className="tx-list">
-      {!rows.length && <p className="tx-empty">{live.hasRelay ? 'Waiting for fresh coins with live trades…' : 'Live stream is offline.'}</p>}
+      {!rows.length && <p className="tx-empty">{!live.hasRelay ? 'The live stream is not set up here.' : base.length ? `Your filters hide ${base.length} live coins.` : chip === 'mig' ? 'No coin has just migrated. New ones appear within minutes.' : chip === 'final' ? 'No coin is close to migrating right now.' : 'Waiting for fresh coins with live trades…'}</p>}
       {rows.map(r => {
         const t = r.t, v = live.verdict.get(t.mint), m = metaOf.get(t.mint), tr = t.trades, last = tr[tr.length - 1];
         const ref = tr.find(x => x.t >= now - 60000) || tr[0], ch = ref && ref.pu ? (t.pu / ref.pu - 1) * 100 : 0, up = ch >= 0;
@@ -256,7 +256,7 @@ export function tradeProfile(): Prof { if (typeof window === 'undefined') return
  const ps = rd<Prof[]>('selene:prof', DPROF), i = rd<number>('selene:prof:i', 0); return ps[i] || DPROF[0]; }
 export const autoExit = () => typeof window === 'undefined' ? true : rd<boolean>('selene:autoexit', true);
 // ── Right panel ───────────────────────────────────────────
-export function TradePanel({ mint, pos, remaining, settings, paused, onBuy, onSell, onToggle, onEdit, children }: { mint: string | null; pos: any | null; remaining: number; settings: any; paused: boolean; onBuy: (m: string, sol: number) => void; onSell: (pool: string, pct: number) => void; onToggle: (on: boolean) => void; onEdit: () => void; children?: React.ReactNode }) {
+export function TradePanel({ mint, pos, remaining, settings, paused, onBuy, onSell, onToggle, onEdit }: { mint: string | null; pos: any | null; remaining: number; settings: any; paused: boolean; onBuy: (m: string, sol: number) => void; onSell: (pool: string, pct: number) => void; onToggle: (on: boolean) => void; onEdit: () => void }) {
  const [, refresh]=useState(0);
  useEffect(()=>{const timer=setInterval(()=>refresh(i=>i+1),1000);return ()=>clearInterval(timer)},[]);
  const t=mint?live.toks.get(mint):null;
@@ -271,7 +271,6 @@ export function TradePanel({ mint, pos, remaining, settings, paused, onBuy, onSe
  sellLock={stale||(!pos?'No open position':'')}
  order={(sell,n)=>sell?onSell(pos.pool,n):t&&onBuy(t.mint,n)}/>
  {pair&&<div className="insight"><small>SELENE</small><div>{pair.why}</div></div>}
- {t&&<details><summary>Holder map</summary>{children}</details>}
  </aside>;
 }
 

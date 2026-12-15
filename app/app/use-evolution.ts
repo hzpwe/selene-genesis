@@ -11,7 +11,7 @@ export type Survivor = { id: string; parents: string[]; origin: string; lesson?:
 export type Lesson = { generation: number; at: number; kind: string; count: number; verdict: 'kept' | 'rejected' | 'failed-check'; changes: { gene: Gene; from: number; to: number }[]; before: number | null; after: number | null };
 export type Champion = { id: string; genes: GeneSet; since: number; generation: number; origin: string; lesson?: string; parents: string[]; train: Fit; check: Fit; mode: 'full' | 'probe' };
 export type EvolutionState = {
-  checked: number; generation: number; studied: number; learned: number; ready: number; size: number; stale: boolean; champion: Champion | null;
+  checked: number; generation: number; studied: number; xp: number; level: number; versus?: { coins: number; trader: { trades: number; wins: number; mean: number }; champion: { trades: number; wins: number; mean: number } | null }; learned: number; ready: number; size: number; stale: boolean; champion: Champion | null;
   lineage: { generation: number; at: number; coins: number; champion: string | null; promoted: boolean; best: number; median: number; survivors: Survivor[] }[];
   lessons: Lesson[]; mistakes: { kind: string; count: number; cost: number }[]; account: Account; watching: { name: string; pool: string; created: number; move: number | null }[];
 };

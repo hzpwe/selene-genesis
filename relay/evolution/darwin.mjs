@@ -38,9 +38,9 @@ export function repair(g) {
   if (out.heat < out.momentum + 0.1) out.heat = Number((out.momentum + 0.1).toPrecision(4));
   return out;
 }
-// Where she starts: the habits of a real pump.fun trader, measured on 90 closed trades. Quick entries,
+// Where she starts: a fast scalping style measured on 90 real closed trades. Quick entries,
 // first sale near +16%, losses cut near -27%, about 45 seconds in a trade, the position sold in three parts.
-// That trader won 47% of the time and still lost money, so this is the style to beat, not a model to copy.
+// That style won 47% of the time and still lost money, so it is the one to beat, not a model to copy.
 export const ORIGIN = Object.freeze({
   id: 'origin', origin: 'trader', parents: [], generation: 0,
   genes: { minAge: 1, maxAge: 10, momentum: -0.05, heat: 3, pressure: 0.4, surge: 0.4, depth: 0.5, volume: 5, stop: 0.27, take: 0.16, part: 0.5, trail: 0.15, hold: 1 },

@@ -69,10 +69,10 @@ export default function Profile({ st, pk, solUsd, onProfile, onTrade, onApply, o
     <div className="prof">
       <section className="p-sec glow p-teach">
         <div className={'p-run' + (st.paused ? '' : ' on')}>
-          <button role="switch" aria-checked={!st.paused} className="p-sw" aria-label="Simulated exits" onClick={() => onToggle?.(!!st.paused)}><i /></button>
-          <div><b>{st.paused ? 'Paper exits paused' : 'Paper exits enabled'}</b><small>{st.paused ? 'Enable simulated exits on manual positions.' : `By your settings: ${fmt(s.size, 2)} SOL a trade, stop −${s.stop}%, up to ${s.maxPos} positions.`}</small></div>
+          <button role="switch" aria-checked={!st.paused} className="p-sw" aria-label="Auto sell" onClick={() => onToggle?.(!!st.paused)}><i /></button>
+          <div><b>{st.paused ? 'Auto sell is off' : 'Auto sell is on'}</b><small>{st.paused ? 'Your own paper positions stay open until you sell them.' : `Closes your own paper positions by your settings: ${fmt(s.size, 2)} SOL a trade, stop −${s.stop}%, up to ${s.maxPos} positions.`}</small></div>
         </div>
-        <header><h2>Wallet analysis</h2>
+        <header><h2>Check any wallet</h2>
           <div className="p-addrs">{pk !== 'demo' && <button className={'ghost sm' + (addr === pk ? ' on' : '')} disabled={busy} onClick={() => { setAddr(pk); load(pk); }}>My wallet {pk.slice(0, 4)}…{pk.slice(-4)}</button>}
             <form className="p-addr" onSubmit={e => { e.preventDefault(); load(addr); }}><input value={addr === pk ? '' : addr} disabled={busy} onChange={e => {report('');setTs(null);setAddr(e.target.value.trim())}} placeholder="Public Solana address" aria-label="Wallet address to check" /><button className="cta sm" disabled={busy}>{busy ? 'Reading…' : 'Analyse'}</button></form></div></header>
         {ts && ts.closed > 0 ? <>
@@ -93,14 +93,14 @@ export default function Profile({ st, pk, solUsd, onProfile, onTrade, onApply, o
         </details>
       </section>
       {/* Result and equity curve */}
-      <section className="p-hero glow">
+      {(closed.length > 0 || (st.pos || []).length > 0) && <><section className="p-hero glow">
         <div className="p-hero-in">
           <div className="p-id">
             <span className="p-mode"><i className={st.paused ? 'off' : ''} />{st.paused ? 'paused' : 'active'}</span>
             <span className="p-wallet">{pk === 'demo' ? 'Demo without a wallet' : `${pk.slice(0, 4)}…${pk.slice(-4)}`}</span>
             {k.since && <span className="p-since">trading since {new Date(k.since).toLocaleString('en-US', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>}
           </div>
-          <p className="p-cap">Result {NAME}</p>
+          <p className="p-cap">Your own paper trades</p>
           <div className={'p-total ' + (total >= 0 ? 'up' : 'dn')}><span><Ticker value={total} format={v => sol(v)} ms={1400} /></span><em>SOL</em></div>
           <p className="p-usd">{solUsd ? <Ticker value={total * solUsd} format={v => `${sgn(v)}$${fmt(Math.abs(v), 2)}`} ms={1400} /> : ''}{un ? ` · of which open positions ${sol(un)} SOL` : ''}</p>
           {k.curve.length > 2 ? <SmoothChart data={k.curve.map((v, i) => ({ t: Date.now() - (k.curve.length - i) * 60000, v }))} base={0} k={'c' + k.curve.length} height={200} label="total" fmtV={v => `${sol(v)} SOL`} /> : <p className="fine p-nocurve">The curve appears after the first closed trades.</p>}
@@ -117,12 +117,12 @@ export default function Profile({ st, pk, solUsd, onProfile, onTrade, onApply, o
         <Stat label="Avg loss" v={k.avgL == null ? '—' : sol(k.avgL)} tone="dn" />
         <Stat label="Profit factor" v={k.pf == null ? '—' : k.pf === Infinity ? '∞' : `×${fmt(k.pf, 2)}`} />
         <Stat label="Avg hold" v={k.hold == null ? '—' : dur(k.hold)} />
-      </section>
+      </section></>}
 
       {/* History */}
       <section className="p-sec glow">
-        <header><h2>Trade history</h2><p>{k.best && k.n > 1 ? `Best: ${k.best.sym} ${sol(k.best.pnl)} · worst: ${k.worst.sym} ${sol(k.worst.pnl)}` : 'Every closed trade with its exit reason'}</p></header>
-        {!closed.length ? <div className="p-empty"><p>No closed trades yet. Open a paper position in Trading.</p><button className="cta sm" onClick={onTrade}>Watch trading</button></div> : (
+        <header><h2>Your trade history</h2><p>{k.best && k.n > 1 ? `Best: ${k.best.sym} ${sol(k.best.pnl)} · worst: ${k.worst.sym} ${sol(k.worst.pnl)}` : 'Every closed trade with its exit reason'}</p></header>
+        {!closed.length ? <div className="p-empty"><p>You have not closed a paper trade yet.</p><button className="cta sm" onClick={onTrade}>Open the terminal</button></div> : (
           <div className="p-table" role="table" aria-label="Trade history">
             <div className="p-tr p-th" role="row"><span>Token</span><span>Source</span><span>Held</span><span>Peak</span><span>Exit</span><span>Reason</span><span>Result</span></div>
             {closed.slice(0, 60).map((c, i) => (

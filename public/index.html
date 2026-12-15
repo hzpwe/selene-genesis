@@ -371,7 +371,6 @@ main,nav,footer{position:relative;z-index:2}
   </div>
   <span class="sp"></span>
   <button class="tone-trigger" type="button" aria-label="Accent color" title="Accent color" aria-haspopup="dialog"></button><a class="watch" href="#scenes">Watch</a>
-  <button class="voice" id="voice" type="button" hidden aria-pressed="false" title="Let Selene speak"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
   <a class="entry" href="/app">Sign in <span>↗</span></a>
 </nav>
 <main id="top">
@@ -410,9 +409,9 @@ main,nav,footer{position:relative;z-index:2}
  <div class="path-head"><div><small class="instrument">Inside Selene</small><h2 id="path-title">Meet your agent<span>.</span></h2></div>
  <a href="/app?preview=1&amp;tab=agent&amp;guide=1">Take the tour <span>↗</span></a></div>
  <div class="path-list">
-  <a href="/app?preview=1&amp;tab=agent"><img loading="lazy" src="/s-touch.jpg" alt=""><b>01</b><div><h3>First hour <span>↗</span></h3><p>Read the candles behind each decision.</p></div></a>
+  <a href="/app?preview=1&amp;tab=trade"><img loading="lazy" src="/s-touch.jpg" alt=""><b>01</b><div><h3>Terminal <span>↗</span></h3><p>Live pump.fun coins, filters and holder maps.</p></div></a>
   <a href="/app?preview=1&amp;tab=agent#evolution"><gene-art lobes="7" depth=".22"></gene-art><b>02</b><div><h3>Evolution <span>↗</span></h3><p>64 genomes compete. The fittest one trades.</p></div></a>
-  <a href="/app?preview=1&amp;tab=identity"><img loading="lazy" src="/s-think.jpg" alt=""><b>03</b><div><h3>My agent <span>↗</span></h3><p>Watch decisions change with each candle.</p></div></a>
+  <a href="/app?preview=1&amp;tab=identity"><img loading="lazy" src="/s-think.jpg" alt=""><b>03</b><div><h3>My agent <span>↗</span></h3><p>Raise her level, then take her genome to your wallet.</p></div></a>
  </div>
 </section>
 <section id="scenes" aria-label="Selene in seven scenes">
@@ -441,7 +440,7 @@ main,nav,footer{position:relative;z-index:2}
     <div class="caption">
       <small>03 &nbsp; / &nbsp; Trading</small>
       <h2>Read the<br><em>chart.</em></h2>
-      <p>Step through a recorded launch. Try a simulated buy or sell and see how fees affect the result.</p>
+      <p>Live candles, trades and a holder map for every new coin. Buy and sell with simulated SOL.</p>
       <a href="/app?preview=1&amp;tab=trade">Open trading <span aria-hidden="true">↗</span></a>
     </div>
     <button class="playback" type="button" aria-label="Play video">▶</button>
@@ -815,7 +814,7 @@ async function ask(text){
   }catch(_){ out.text=out.text||'Couldn’t connect. Try again.'; }
   begin(); if(!out.text){ out.text='…'; } p.textContent=out.text;
   setBeam(document.activeElement===q?'listening':'idle',0);
-  if(out.card){ body.insertAdjacentHTML('beforeend',cardHtml(out.card)); window.seleneSay&&window.seleneSay(out.card.pass?'found':'reject'); } if(out.hot) body.insertAdjacentHTML('beforeend',hotHtml(out.hot));
+  if(out.card){ body.insertAdjacentHTML('beforeend',cardHtml(out.card)); } if(out.hot) body.insertAdjacentHTML('beforeend',hotHtml(out.hot));
   log.scrollTop=log.scrollHeight; hist.push({role:'assistant',content:out.text||''});
   busy=false; send.disabled=!q.value.trim(); q.focus({preventScroll:true});
 }

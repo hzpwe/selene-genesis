@@ -89,11 +89,84 @@
 .gnx-archive > summary { cursor: pointer; font: 500 19px var(--body-face); letter-spacing: -0.03em; color: #cbc5bc; padding: 6px 0 18px; }
 .gnx-archive > summary:hover { color: var(--light); }
 
+/* Level and experience */
+.gnx-level { margin-top: 34px; }
+.gnx-level > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.gnx-level strong { font: 500 26px/1.1 var(--body-face); letter-spacing: -0.04em; }
+.gnx-level span { color: var(--dim); }
+.gnx .gnx-level p { font-size: 13px; color: var(--dim); margin-top: 8px; }
+.gnx-top + .gnx-level { max-width: 560px; }
+.gnx .gnx-versus { margin-top: 10px; }
+.gnx-train { padding-top: 8px; }
+.gnx-train .gnx-two { margin-top: 0; grid-template-columns: minmax(0, 1fr) minmax(340px, 480px); }
+.gnx-train .gnx-level { margin-top: 0; }
+.gnx-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 34px 0 44px; }
+.gnx-facts b { display: block; font: 500 22px/1.2 var(--body-face); letter-spacing: -0.03em; }
+.gnx-facts span { font-size: 13px; color: var(--dim); }
+.gnx ul.gnx-moved { margin: 16px 0 20px; columns: 2; column-gap: 40px; }
+.gnx-moved li { display: grid; grid-template-columns: minmax(0, 1fr) auto 74px; gap: 10px; padding: 7px 0; break-inside: avoid; border-top: 1px solid #ffffff17; font-size: 14px; }
+.gnx-moved s { color: #8d877f; }
+.gnx-moved b { font-weight: 500; text-align: right; color: var(--accent); }
+.gnx-real { border: 1px solid #ffffff2b; border-radius: 16px; padding: clamp(18px, 2vw, 30px); align-self: start; }
+.gnx ul.gnx-gates { margin-top: 20px; }
+.gnx-gates li { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #ffffff1c; color: #cbc5bc; }
+.gnx-gates li b { font-weight: 500; }
+.gnx-gates li.ok span::after { content: ' ✓'; color: var(--mint); }
+.gnx-agree { display: block; margin: 18px 0 4px; font-size: 14px; color: #cbc5bc; }
+.gnx-agree input[type='checkbox'] { accent-color: var(--accent); margin-right: 8px; }
+.gnx-agree input[type='number'] { width: 76px; margin: 0 6px; padding: 7px 9px; font: inherit; color: #f6f1ea; background: #000; border: 1px solid #ffffff38; border-radius: 7px; }
+.gnx-order { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gnx .gnx-order a { font: 500 13px var(--body-face); border: 1px solid #ffffff2e; border-radius: 8px; padding: 9px 13px; }
+.gnx .gnx-order .go { background: var(--accent); border-color: var(--accent); color: #140b03; }
+.gnx .gnx-order .go:disabled { opacity: 0.45; cursor: not-allowed; }
+.gnx ul.gnx-calls { margin-top: 18px; }
+.gnx-calls li { padding: 13px 0; border-top: 1px solid #ffffff1c; }
+.gnx-calls li div:first-child { display: flex; justify-content: space-between; gap: 12px; }
+.gnx-calls b { font-weight: 500; }
+.gnx-calls span { font-size: 13.5px; color: var(--dim); }
+.gnx-name { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 8px 0 40px; font: 14px var(--body-face); color: #aca69d; }
+.gnx-name img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+.gnx-name label { display: grid; gap: 5px; }
+:root .dash.pro .gnx-name input { font: 500 18px var(--body-face); color: #f6f1ea; background: none; border: 0; border-bottom: 1px solid #ffffff3d; padding: 3px 0 6px; width: 220px; border-radius: 0; }
+.gnx-name button { cursor: pointer; font: 500 13px var(--body-face); background: var(--accent); color: #140b03; border: 0; border-radius: 8px; padding: 10px 14px; }
+.gnx-lead { max-width: 980px; margin: 0 auto; }
+.gnx-lead .gnx-tabs { margin: 26px 0 10px; }
+.gnx-lead li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 100px 100px; align-items: center; gap: 14px; padding: 15px 0; border-top: 1px solid #ffffff1c; }
+.gnx-lead li > em { color: var(--dim); }
+.gnx-lead li b { display: block; font-weight: 500; font-size: 17px; }
+.gnx-lead li.first b { color: var(--accent); }
+.gnx-lead li span { font-size: 13.5px; color: var(--dim); }
+.gnx-lead li strong { font-weight: 500; font-size: 18px; text-align: right; }
+
+/* Terminal: what she is doing, and the holder map next to the order form */
+.gnx-strip { --mint: #83e5c4; --loss: #ff879d; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; min-height: 44px; padding: 6px 18px; border-bottom: 1px solid #ffffff1c; font: 14px var(--body-face); color: #bdb7ae; font-variant-numeric: tabular-nums; }
+.gnx-strip b { color: #f6f1ea; font-weight: 500; }
+.gnx-strip em { font-style: normal; }
+.gnx-strip .win { color: var(--mint); }
+.gnx-strip .loss { color: var(--loss); }
+.gnx-strip .gnx-bar { width: 90px; margin: 0 0 0 -8px; display: block; }
+.gnx-strip button { margin-left: auto; cursor: pointer; background: none; border: 0; color: var(--light); font: 500 14px var(--body-face); padding: 6px 0; }
+.gnx-strip button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.tx-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+:root .dash.pro .tx-side .ticket { flex: none; align-self: stretch; max-height: none; }
+:root .dash.pro .tx-side .bm { flex: 1; min-height: 300px; display: flex; flex-direction: column; overflow: hidden; margin: 0; padding: 0; background: #0a0a0b; border: 1px solid #ffffff20; border-radius: 13px; }
+:root .dash.pro .tx-side .bm-tabs { gap: 16px; padding: 0 14px; min-height: 42px; }
+:root .dash.pro .tx-side .bm-tok { padding: 10px 14px 0; }
+:root .dash.pro .tx-side .bm-map { min-height: 220px; }
+:root .dash.pro .tx-grid { height: calc(100svh - 118px); min-height: 820px; }
+
 @media (max-width: 1080px) {
+  .gnx-train .gnx-two { grid-template-columns: minmax(0, 1fr); }
+  :root .dash.pro .tx-grid { height: auto; }
+  .tx-side .bm { height: 460px; }
   .gnx-two { grid-template-columns: minmax(0, 1fr); }
   .gnx-genome ul { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; }
 }
 @media (max-width: 720px) {
+  .gnx ul.gnx-moved { columns: 1; }
+  .gnx-facts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .gnx-lead li { grid-template-columns: 24px minmax(0, 1fr) 86px; }
+  .gnx-lead li > span { display: none; }
   .gnx-top { grid-template-columns: minmax(0, 1fr); }
   .gnx-watch { grid-template-columns: minmax(0, 1fr); }
   .gnx-line { overflow-x: auto; }
