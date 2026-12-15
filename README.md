@@ -1,6 +1,6 @@
 # SELENE Genesis · 2.0
 
-[Open SELENE](https://selene-genesis-jn51.vercel.app/) · [Genesis Lab](https://selene-genesis-jn51.vercel.app/app?preview=1&tab=agent) · [My agent](https://selene-genesis-jn51.vercel.app/app?preview=1&tab=identity)
+[Open SELENE](https://selene-mu.vercel.app/) · [Genesis Lab](https://selene-mu.vercel.app/app?preview=1&tab=agent) · [My agent](https://selene-mu.vercel.app/app?preview=1&tab=identity)
 
 Explore the first hour of new Solana pools. The public demo opens without a wallet. The preview parameter selects a local demo profile on the production site.
 

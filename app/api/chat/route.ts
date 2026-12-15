@@ -71,41 +71,46 @@ How you work: when DATA is given below, base every number on it and never invent
 Trading has simulated SOL orders. Genesis Lab has a first-hour scanner, replay and a separate historical evolution map. My agent shows a step-by-step replay of decisions and wallet analysis. Trading presets execute simulated buys in SOL and sells in percentages.
 Never give financial advice or promise profit; frame things as what you see and what you would do.`;
 let okModel = '';
+// One request to Gemini. Walks the model list until one answers; every failure is logged, never swallowed.
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'];
+async function askGemini(method: string, history: { role: string; content: string }[], data: any) {
+  let contents = history.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }));
+  while (contents.length && contents[0].role !== 'user') contents = contents.slice(1);
+  const sys = SYSTEM + (Object.keys(data).length ? `\n\nDATA (live, use it):\n${JSON.stringify(data).slice(0, 12000)}` : '');
+  const models = [...new Set([okModel, process.env.GEMINI_MODEL?.trim(), ...MODELS].filter(Boolean) as string[])];
+  const until = Date.now() + 40000;
+  for (const model of models) {
+    // Short thinking keeps the chat fast. A model that rejects the option is asked again without it.
+    for (const thinking of [{ thinkingConfig: { thinkingLevel: 'low' } }, {}]) {
+      if (Date.now() > until) throw new Error('Gemini timeout');
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY!.trim() },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: { maxOutputTokens: 2048, ...thinking } }),
+        signal: AbortSignal.timeout(20000),
+      }).catch((e: any) => { console.error('gemini', model, e?.name || 'network error'); return null; });
+      if (r?.ok) return { r, model };
+      if (r) console.error('gemini', model, r.status, (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 240));
+      if (r?.status !== 400) break;
+    }
+  }
+  throw new Error('No Gemini model answered');
+}
+const answerOf = (j: any) => (j.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
 // Streams Gemini's answer as it is written: calls onText for every piece. Returns the full text.
 async function geminiStream(history: { role: string; content: string }[], data: any, onText: (t: string) => void) {
-  const key = process.env.GEMINI_API_KEY!;
-  const models = [...new Set([okModel, process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'].filter(Boolean) as string[])];
-  let contents = history.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }));
-  while (contents.length && contents[0].role !== 'user') contents = contents.slice(1);
-  const sys = SYSTEM + (Object.keys(data).length ? `\n\nDATA (live, use it):\n${JSON.stringify(data).slice(0, 12000)}` : '');
-  for (const model of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: { maxOutputTokens: 700, temperature: .6, ...(/2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } }), signal: AbortSignal.timeout(25000) }).catch(() => null);
-    if (!r || !r.ok || !r.body) continue;
-    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
-    while (true) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
-      let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith('data:')) continue;
-        try { const j = JSON.parse(line.slice(5)); const t = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || '').join(''); if (t) { full += t; onText(t); } } catch { } } }
-    if (full) { okModel = model; return full; }
-  }
-  throw new Error('no answer');
+  const { r, model } = await askGemini('streamGenerateContent?alt=sse', history, data);
+  const rd = r.body!.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  while (true) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith('data:')) continue;
+      try { const t = answerOf(JSON.parse(line.slice(5))); if (t) { full += t; onText(t); } } catch { } } }
+  if (!full) throw new Error('Empty Gemini answer');
+  okModel = model; return full;
 }
 async function gemini(history: { role: string; content: string }[], data: any) {
-  const key = process.env.GEMINI_API_KEY!;
-  const models = [...new Set([okModel, process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'].filter(Boolean) as string[])];
-  let contents = history.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] }));
-  while (contents.length && contents[0].role !== 'user') contents = contents.slice(1);
-  const sys = SYSTEM + (Object.keys(data).length ? `\n\nDATA (live, use it):\n${JSON.stringify(data).slice(0, 12000)}` : '');
-  let err = '';
-  for (const model of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, generationConfig: { maxOutputTokens: 700, temperature: .6, ...(/2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } }), signal: AbortSignal.timeout(20000) }).catch(() => null);
-    if (!r) { err = model + ' timeout'; continue; }
-    if (!r.ok) { err = model + ' ' + r.status; if (r.status === 404 || r.status === 400) continue; if (r.status === 429) continue; throw new Error(err); }
-    const j = await r.json(); const text = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || '').join('').trim();
-    if (text) { okModel = model; return text; }
-  }
-  throw new Error(err || 'no answer');
+  const { r, model } = await askGemini('generateContent', history, data);
+  const text = answerOf(await r.json()).trim();
+  if (!text) throw new Error('Empty Gemini answer');
+  okModel = model; return text;
 }
 
 // Built-in mode without a language model
