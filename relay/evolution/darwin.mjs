@@ -18,7 +18,7 @@ export const GENES = Object.freeze({
   take: [0.1, 2, true],
   part: [0.3, 1, false], // share sold at the target
   trail: [0.08, 0.5, false], // trailing stop for the rest
-  hold: [2, 14, false], // minutes
+  hold: [1, 14, false], // minutes
 });
 export const names = Object.keys(GENES);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -38,6 +38,33 @@ export function repair(g) {
   if (out.heat < out.momentum + 0.1) out.heat = Number((out.momentum + 0.1).toPrecision(4));
   return out;
 }
+// Where she starts: the habits of a real pump.fun trader, measured on 90 closed trades. Quick entries,
+// first sale near +16%, losses cut near -27%, about 45 seconds in a trade, the position sold in three parts.
+// That trader won 47% of the time and still lost money, so this is the style to beat, not a model to copy.
+export const ORIGIN = Object.freeze({
+  id: 'origin', origin: 'trader', parents: [], generation: 0,
+  genes: { minAge: 1, maxAge: 10, momentum: -0.05, heat: 3, pressure: 0.4, surge: 0.4, depth: 0.5, volume: 5, stop: 0.27, take: 0.16, part: 0.5, trail: 0.15, hold: 1 },
+});
+export const begin = (now) => ({ ...ORIGIN, genes: repair(ORIGIN.genes), since: now, mode: 'probe', train: null, check: null });
+
+// ── Experience ───────────────────────────────────────────
+// Every closed paper trade teaches something, a win teaches more, a lesson that survives its check teaches most.
+export const XP = Object.freeze({ trade: 5, win: 10, lesson: 20 });
+export const LEVELS = [0, 100, 250, 500, 900, 1500, 2400, 3600]; // XP needed for level 1, 2, 3 …
+export const EXAM = 20;
+// Experience alone never opens the next level. The last twenty trades must also end in profit after all costs.
+export function progress(state) {
+  const xp = state.xp ?? 0, level = state.level ?? 1, last = state.account.closed.slice(0, EXAM);
+  const average = last.length ? last.reduce((s, t) => s + t.net, 0) / last.length : 0;
+  const passed = last.length >= EXAM && average > 0, need = LEVELS[level] ?? null, from = LEVELS[level - 1];
+  return { xp, level, from, need, done: need ? Math.min(1, Math.max(0, (xp - from) / (need - from))) : 1, exam: { trades: last.length, of: EXAM, average, passed } };
+}
+export function promote(state) {
+  let next = state;
+  for (let p = progress(next); p.need && p.xp >= p.need && p.exam.passed; p = progress(next)) next = { ...next, level: p.level + 1 };
+  return next;
+}
+
 export function random(seed) {
   let s = seed >>> 0;
   return () => {
@@ -246,7 +273,7 @@ function child(a, b, rng) {
 }
 const distinct = (g) => names.map((k) => Math.round(toUnit(k, g[k]) * 20)).join();
 export const fresh = () => ({
-  version: 2, checked: 0, generation: 0, studied: 0, learned: 0, population: [], champion: null, lineage: [], lessons: [], mistakes: [],
+  version: 2, checked: 0, generation: 0, studied: 0, learned: 0, xp: 0, level: 1, population: [], champion: null, lineage: [], lessons: [], mistakes: [],
   account: { start: START, equity: START, trades: 0, wins: 0, open: [], closed: [], curve: [] },
 });
 const round = (x) => (x == null ? null : Number(x.toFixed(4)));
@@ -262,7 +289,9 @@ export function evolve(state, tapes, now) {
   if (train.length < 12 || check.length < 5) return state;
   const generation = state.generation + 1, rng = random(generation * 7919 + 17);
   let pop = state.population;
-  if (!pop.length) pop = Array.from({ length: POPULATION }, (_, i) => ({ id: 'g0-' + i, genes: wild(rng), parents: [], origin: 'random' }));
+  // The first population is the starting trader, 31 variations of that style and 32 strangers.
+  if (!pop.length) pop = [{ id: ORIGIN.id, genes: repair(ORIGIN.genes), parents: [], origin: 'trader' }, ...Array.from({ length: POPULATION - 1 }, (_, i) =>
+    i < 31 ? { id: 'g0-' + i, genes: child(ORIGIN.genes, child(ORIGIN.genes, wild(rng), rng), rng), parents: [ORIGIN.id], origin: 'cross' } : { id: 'g0-' + i, genes: wild(rng), parents: [], origin: 'random' })];
   const rank = (list) => list.map((x) => ({ ...x, fit: fitness(x.genes, train) })).filter((x) => x.fit.score !== null)
     .sort((a, b) => b.fit.score - a.fit.score);
   const taken = new Set();
@@ -284,8 +313,9 @@ export function evolve(state, tapes, now) {
   const ranked = rank(next), judge = (x) => ({ ...x, check: fitness(x.genes, check) });
   let champion = incumbent && { ...incumbent, train: fitness(incumbent.genes, train), check: fitness(incumbent.genes, check) };
   const tried = ['lesson', 'cross', 'random'].map((o) => ranked.find((x) => x.origin === o)).concat(ranked[0]).filter(Boolean).map(judge);
+  // A champion that barely trades has no score, so any proven challenger may take its place.
   const base = champion?.train.score ?? -9, hold = champion?.check.score ?? -9;
-  const winners = tried.filter((x) => x.id !== champion?.id && x.fit.score > base && (x.check.score ?? (champion ? -9 : 0)) > hold)
+  const winners = tried.filter((x) => x.id !== champion?.id && x.fit.score > base && (x.check.score ?? (champion?.check.score != null ? -9 : -1)) > hold)
     .sort((a, b) => (b.check.score ?? -9) - (a.check.score ?? -9));
   const promoted = winners[0] ?? null;
   const lessons = turn.map((m) => {
@@ -306,8 +336,11 @@ export function evolve(state, tapes, now) {
     const sure = champion.train.score > 0 && champion.check.trades >= 4 && champion.check.mean > 0;
     champion = { ...champion, train: brief(champion.train), check: brief(champion.check), mode: sure ? 'full' : 'probe' };
   }
+  const kept = lessons.filter((l) => l.verdict === 'kept').length, every = [...train, ...check];
+  const compare = (g) => { const { trades, wins, mean } = fitness(g, every); return { trades, wins, mean: round(mean) }; };
   return {
-    ...state, generation, champion, learned: state.learned + lessons.filter((l) => l.verdict === 'kept').length,
+    ...state, generation, champion, learned: state.learned + kept, xp: (state.xp ?? 0) + kept * XP.lesson,
+    versus: { coins: every.length, trader: compare(repair(ORIGIN.genes)), champion: champion ? compare(champion.genes) : null },
     population: ranked.slice(0, POPULATION).map(({ fit, ...x }) => x),
     mistakes: champion ? census(champion.genes, train).map(({ kind, count, cost }) => ({ kind, count, cost: round(cost) })) : [],
     lessons: [...lessons.filter((l) => l.changes.length), ...state.lessons].slice(0, 40),
@@ -322,6 +355,7 @@ export function evolve(state, tapes, now) {
 // ── Forward account ──────────────────────────────────────
 // The champion trades only coins and candles that appear after it was chosen.
 export function forward(state, tapes, now) {
+  let xp = state.xp ?? 0;
   const account = structuredClone(state.account), byPool = new Map(tapes.map((t) => [t.pool, t]));
   const settle = (p) => {
     const tape = byPool.get(p.pool), i = tape ? tape.bars.findIndex((b) => b[0] === p.signal) : -1;
@@ -333,6 +367,7 @@ export function forward(state, tapes, now) {
     if (r.status === 'open') return live;
     const pnl = p.size * r.net;
     account.equity += pnl; account.trades++; if (pnl > 0) account.wins++;
+    xp += XP.trade + (pnl > 0 ? XP.win : 0);
     const { ticket, price, mark, sold, ...rest } = live;
     account.closed.unshift({ ...rest, end: r.end, exit: r.exit, reason: r.reason, pnl: Number(pnl.toFixed(5)) });
     account.curve.push([r.end, Number(account.equity.toFixed(5))]);
@@ -365,5 +400,5 @@ export function forward(state, tapes, now) {
   }
   account.closed = account.closed.sort((a, b) => b.end - a.end).slice(0, 80);
   account.curve = account.curve.slice(-400);
-  return { ...state, account };
+  return promote({ ...state, account, xp });
 }

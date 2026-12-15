@@ -1,7 +1,7 @@
 // One pass of SELENE's live evolution: find coins, record candles, trade the champion, learn, evolve.
 // node relay/evolve.mjs   (SELENE_API points at a deployed site, whose server holds the CoinGecko key)
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { clean, evolve, forward, fresh, record, split, TAPE_MINUTES } from './evolution/darwin.mjs';
+import { begin, clean, evolve, forward, fresh, record, split, TAPE_MINUTES } from './evolution/darwin.mjs';
 
 const site = process.env.SELENE_API || 'http://localhost:3000';
 const dir = '.selene/', budget = 22, newcomers = 5, keep = 320;
@@ -16,6 +16,7 @@ const four = (x) => Number(x.toPrecision(5));
 
 let state = await load('evolution.json', fresh()), tapes = (await load('tapes.json', [])).map((t) => ({ ...t, bars: clean(t.bars) }));
 const started = Date.now(), known = new Set(tapes.map((t) => t.pool));
+if (!state.champion) state.champion = begin(started); // she trades the starting style until a generation beats it
 let found = [];
 try { found = (await get('/api/genesis/alive')).coins; } catch (e) { console.error('Scan failed:', e.message); }
 for (const c of found.filter((c) => !known.has(c.pool) && c.ticket && started - c.created >= 60000).slice(0, newcomers))
@@ -60,4 +61,4 @@ state.watching = tapes.filter((t) => !t.done).sort((a, b) => b.created - a.creat
 state.ready = all.length;
 await save('tapes.json', '[\n' + tapes.map((t) => JSON.stringify(t)).join(',\n') + '\n]\n');
 await save('evolution.json', JSON.stringify(state) + '\n');
-console.log(JSON.stringify({ found: found.length, read, failed, recording: tapes.length - done.length, ready: all.length, generation: state.generation, champion: state.champion?.id, mode: state.champion?.mode, equity: state.account.equity, trades: state.account.trades, open: state.account.open.length, ms: Date.now() - started }));
+console.log(JSON.stringify({ found: found.length, read, failed, recording: tapes.length - done.length, ready: all.length, generation: state.generation, champion: state.champion?.id, mode: state.champion?.mode, xp: state.xp, level: state.level, equity: state.account.equity, trades: state.account.trades, open: state.account.open.length, ms: Date.now() - started }));

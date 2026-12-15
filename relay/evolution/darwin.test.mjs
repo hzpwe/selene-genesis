@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COST, GENES, clean, record, names, random, repair, signal, trade, play, diagnose, correct, census, evolve, forward, fresh, split, fitness, features } from './darwin.mjs';
+import { COST, EXAM, GENES, LEVELS, ORIGIN, XP, begin, clean, progress, promote, record, names, random, repair, signal, trade, play, diagnose, correct, census, evolve, forward, fresh, split, fitness, features } from './darwin.mjs';
 
 const T = 1797000000; // seconds, a whole minute
 const base = { minAge: 1, maxAge: 18, momentum: -0.3, heat: 5, pressure: 0.2, surge: 0.2, depth: 0.8, volume: 1, stop: 0.2, take: 0.5, part: 1, trail: 0.2, hold: 10 };
@@ -69,7 +69,7 @@ function market(n, seed) {
 }
 test('evolution finds the rule, beats a random genome on unseen coins and records where genomes came from', () => {
   const seenCoins = market(80, 1), unseen = market(120, 2);
-  let s = fresh();
+  let s = { ...fresh(), champion: begin(1) };
   for (let i = 0; i < 12; i++) s = evolve(s, seenCoins, T * 1000 + i);
   assert.equal(s.generation, 12);
   assert.equal(s.population.length <= 64, true);
@@ -117,4 +117,25 @@ test('absurd prices from thin pools are repaired or dropped before anyone trades
   const tape = record({ created: T * 1000, bars: [] }, { now: (T + 130) * 1000, bars: [60, 120, 180].map((s) => ({ t: T + s, open: 1, high: 1.1, low: 0.9, price: 1, volume: 3 })) });
   assert.equal(tape.bars.length, 2);
   assert.equal(tape.done, false);
+});
+
+test('she starts as the measured trader and evolution has to beat that style', () => {
+  const coins = market(80, 11), start = begin(1);
+  assert.deepEqual(start.genes, repair(ORIGIN.genes));
+  let s = { ...fresh(), champion: start };
+  for (let i = 0; i < 8; i++) s = evolve(s, coins, T * 1000 + i);
+  assert.notEqual(s.champion.id, 'origin');
+  assert.ok(s.versus.champion.mean > s.versus.trader.mean);
+  assert.equal(s.versus.coins, 80);
+});
+test('a level needs both experience and twenty trades that end in profit', () => {
+  const closed = (n, net) => Array.from({ length: n }, () => ({ net })), at = (xp, rows) => promote({ ...fresh(), xp, account: { ...fresh().account, closed: rows } });
+  assert.equal(at(LEVELS[1], closed(EXAM, -0.01)).level, 1);
+  assert.equal(at(LEVELS[1], closed(EXAM - 1, 0.1)).level, 1);
+  assert.equal(at(LEVELS[1] - 1, closed(EXAM, 0.1)).level, 1);
+  assert.equal(at(LEVELS[1], closed(EXAM, 0.1)).level, 2);
+  assert.equal(at(LEVELS[3], closed(EXAM, 0.1)).level, 4);
+  assert.equal(progress(fresh()).done, 0);
+  const coins = market(12, 4), s = forward({ ...fresh(), champion: { id: 'x', genes: repair(base), since: 0, mode: 'full' } }, coins, Date.now());
+  assert.equal(s.xp, s.account.trades * XP.trade + s.account.wins * XP.win);
 });
