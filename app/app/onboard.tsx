@@ -61,7 +61,7 @@ export function Advice({ title, sub, tips, onApply, onClose }: { title: string; 
 
 // A short guide with direct navigation. Every screen is available without a wallet.
 const STEPS = [
- {id:'agent', title:'Read her decisions.', name:'Genesis Lab', src:'s-touch', copy:'Follow new Solana pools for their first hour. In Replay, press Play to see which holding times Selene tests and when she skips an entry.'},
+ {id:'agent', title:'Watch her evolve.', name:'Genesis Lab', src:'s-touch', copy:'Trading genomes compete on new memecoins around the clock. See the champion, the trades it took and which gene each mistake changed.'},
  {id:'trade', title:'Try a trade in SOL.', name:'Trading', src:'s-back', copy:'Start with 1 simulated SOL. Tap a green amount to buy instantly. Advance a minute, then tap a red percentage to sell. Edit P1–P3 with the pencil.'},
  {id:'identity', title:'Make Selene yours.', name:'My agent', src:'s-float', copy:'Press Play to watch decisions change after each candle. Replay uses historical data and keeps your live observations separate.'},
 ] as const;
@@ -103,7 +103,7 @@ export function Tour({onClose}:{onClose:()=>void}){
 
 // ── Chat with SELENE ──────────────────────────────────────
 type Msg = { role: 'user' | 'assistant'; content: string; privateTrade?: boolean; card?: any; wallet?: any };
-const SUGG = ['What’s hot right now?', 'How do you trade?', 'How does the first hour work?'];
+const SUGG = ['What’s hot right now?', 'How do you trade?', 'What did your last mistake teach you?'];
 export function AskChat({ open, onClose, onAdvice, demo }: { demo: boolean; open: boolean; onClose: () => void; onAdvice?: (tips: Tip[], who: string) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem('selene:chat') || '[]'); } catch { return []; } });
   const [v, setV] = useState(''), [busy, setBusy] = useState(false), [mode, setMode] = useState(''), end = useRef<HTMLDivElement>(null), inp = useRef<HTMLTextAreaElement>(null);

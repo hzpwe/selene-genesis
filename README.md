@@ -6,10 +6,24 @@ Explore the first hour of new Solana pools. The public demo opens without a wall
 
 - **Trading → New pairs · SOL** scans Solana pools every minute while visible. CoinGecko Pro supplies onchain pools and closed candles when configured. The signed pool selection expires after the first hour. SOL replay is a separate historical XPAY simulation. No wallet funds are used.
 
-  Manual and auto paper accounts each start with 1 virtual SOL per browser tab. Manual orders target the next minute close with the displayed fees and slippage limit. Auto uses the scanner's pick independently of manual selection. It requires three or more matching samples and positive mean after fees. It allocates 0.05 SOL, rejects an entry more than 5% above the signal, then exits at a predetermined 1, 5 or 10 minute close. Each side costs 1%. Auto assumes no additional priority fee or price impact. A missing exit leaves the position unresolved. The signal model uses next opens, so its estimates can differ from forward fills. Leaving Trading pauses polling. On return the simulation can reconcile already scheduled fills from available candles.
-- **Genesis Lab** scans for new pairs. Select Latest scan when candles are available. The lab defaults to the dated replay while the feed is unavailable or has fewer than five candles. Evolution map compares historical strategies.
+  The manual paper account starts with 1 virtual SOL per browser tab and fills at the next minute close with the displayed fees and slippage limit. Next to it, your own copy of Selene trades another virtual SOL with the current champion genome on the coins the tab can see.
+- **Genesis Lab** shows a trading agent that evolves on live memecoins. See [Live evolution](#live-evolution). The dated 13 December experiments stay in the archive at the bottom of the page.
 - **My agent → Market memory** reads the [public observer](https://github.com/hzpwe/selene-observer) every 90 seconds while visible. Check the scan timestamp. The worker requests a run every five minutes but updates may be delayed. Reading the report does not trigger a scan or train a model.
 - **Leaders** includes a historical comparison of holding periods. Signed-in features, live trade streaming and persistent rankings require additional services listed below.
+
+## Live evolution
+
+Selene learns to trade new memecoins by natural selection. The engine is [darwin.mjs](relay/evolution/darwin.mjs), one pass is [evolve.mjs](relay/evolve.mjs), and every pass is committed to the [public observer](https://github.com/hzpwe/selene-observer), so the history of each generation can be checked.
+
+1. **Find.** The CoinGecko megafilter returns pump.fun and PumpSwap coins up to ten minutes old with at least $5k market cap and $2k liquidity, busiest first. Tokens that were not launched on pump.fun are dropped.
+2. **Record.** Each coin is recorded as one minute candles until it is 32 minutes old. Absurd prices from thin pools are repaired or dropped.
+3. **Trade.** A genome has 13 genes: entry window, momentum limits, buyer control, volume, deepest dip, stop, target, share sold at the target, trailing stop and longest hold. An entry fills at the next candle's open. Each side costs 1.5%. When one candle touches both the stop and the target, the stop counts, and it fills below its level.
+4. **Name the mistake.** Losing trades, exits that came too early and missed runners get a cause, for example bought the top, gave back a winner, stopped out before the run or caught in a rug.
+5. **Change the gene.** Each cause points at specific genes. Six corrected copies of the champion per mistake enter the next generation beside crossovers of the 12 fittest genomes and random newcomers, 64 in total.
+6. **Prove it.** Parents are ranked on the older 70% of coins by a lower confidence bound of the average trade. A challenger replaces the champion only if it also beats it on the newest 30%.
+7. **Trade forward.** The champion's paper account takes only coins and candles that appear after it was chosen. It risks 5% of the account when its edge held on the newer coins and 1% when it did not.
+
+This is paper trading on past and current candles. Repeated checks on the newer coins can still favour lucky genomes, which is why the forward account is shown separately. Real fills, failed transactions and priority fees can be worse.
 
 ## Start locally
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COST, GENES, names, random, repair, signal, trade, play, diagnose, correct, census, evolve, forward, fresh, split, fitness, features } from './darwin.mjs';
+import { COST, GENES, clean, record, names, random, repair, signal, trade, play, diagnose, correct, census, evolve, forward, fresh, split, fitness, features } from './darwin.mjs';
 
 const T = 1797000000; // seconds, a whole minute
 const base = { minAge: 1, maxAge: 18, momentum: -0.3, heat: 5, pressure: 0.2, surge: 0.2, depth: 0.8, volume: 1, stop: 0.2, take: 0.5, part: 1, trail: 0.2, hold: 10 };
@@ -104,4 +104,17 @@ test('a champion in trouble keeps trading with a fifth of the size', () => {
   if (all(make('full'))) close(all(make('probe')).size * 5, all(make('full')).size);
   assert.ok(Array.isArray(census(repair(base), coins)));
   assert.equal(play(repair({ ...base, volume: 200 }), coins[0]), null);
+});
+
+test('absurd prices from thin pools are repaired or dropped before anyone trades them', () => {
+  const t = T + 60;
+  const bars = clean([[t, 1e-12, 1, 1e-12, 1, 5], [t + 60, 1, 900, 0.9, 1.1, 5], [t + 120, 1e-9, 1.2, 1e-9, 1.15, 5], [t + 180, 1.15, 1.2, 0.1, 0.12, 5]]);
+  assert.equal(bars.length, 3);
+  close(bars[0][2], 1.1 * 2.5);
+  assert.equal(bars[1][1], 1.1);
+  assert.equal(bars[2][4], 0.12); // a real collapse stays
+  assert.deepEqual(clean(bars), bars);
+  const tape = record({ created: T * 1000, bars: [] }, { now: (T + 130) * 1000, bars: [60, 120, 180].map((s) => ({ t: T + s, open: 1, high: 1.1, low: 0.9, price: 1, volume: 3 })) });
+  assert.equal(tape.bars.length, 2);
+  assert.equal(tape.done, false);
 });

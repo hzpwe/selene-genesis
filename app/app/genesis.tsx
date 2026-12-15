@@ -5,6 +5,7 @@ import Comparison, { type Curves } from './comparison';
 import Evolution, { type Tree } from './evolution';
 import Forward from './forward';
 import FirstHour from './first-hour';
+import Living from './living';
 type Metrics = { trades: number; return: number; drawdown: number };
 type Pool = { pool: string; name: string; mint: string; venue: string; created: number; bars: number };
 type Run = {
@@ -47,8 +48,12 @@ export default function Genesis(props: Props) {
   const scope = 'dex';
   return (
     <>
-      <FirstHour />
-      <Experiment key={scope} scope={scope} {...props} />
+      <div id="evolution"><Living /></div>
+      <details className="gnx-archive">
+        <summary>Archive: the first experiments on 13 December</summary>
+        <FirstHour />
+        <Experiment key={scope} scope={scope} {...props} />
+      </details>
     </>
   );
 }
@@ -62,12 +67,6 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
     [selected, select] = useState('');
   const [archiveRun, setArchive] = useState<Run | null>(null);
   const run = archiveRun ?? list.find((r) => r.record.id === selected) ?? list.at(-1);
-  useEffect(() => {
-    if (!busy && location.hash === '#evolution') {
-      const frame = requestAnimationFrame(() => document.getElementById('evolution')?.scrollIntoView());
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [busy]);
   const ready = profile?.ok && profile.closed >= 20;
   useEffect(() => {
     const controller = new AbortController();
@@ -155,7 +154,7 @@ function Experiment({ scope, demo, onXP, profile }: Props & { scope: string }) {
   const g = run?.record.genes,
     m = run?.record.metrics;
   return (
-    <section id="evolution" className="lab card glow" aria-busy={busy}>
+    <section id="benchmark" className="lab card glow" aria-busy={busy}>
       <div className="evo-head">
         <div>
           <small>

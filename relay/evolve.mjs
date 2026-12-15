@@ -1,7 +1,7 @@
 // One pass of SELENE's live evolution: find coins, record candles, trade the champion, learn, evolve.
 // node relay/evolve.mjs   (SELENE_API points at a deployed site, whose server holds the CoinGecko key)
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { evolve, forward, fresh, split, TAPE_MINUTES } from './evolution/darwin.mjs';
+import { clean, evolve, forward, fresh, record, split, TAPE_MINUTES } from './evolution/darwin.mjs';
 
 const site = process.env.SELENE_API || 'http://localhost:3000';
 const dir = '.selene/', budget = 22, newcomers = 5, keep = 320;
@@ -14,7 +14,7 @@ async function get(path) {
 }
 const four = (x) => Number(x.toPrecision(5));
 
-let state = await load('evolution.json', fresh()), tapes = await load('tapes.json', []);
+let state = await load('evolution.json', fresh()), tapes = (await load('tapes.json', [])).map((t) => ({ ...t, bars: clean(t.bars) }));
 const started = Date.now(), known = new Set(tapes.map((t) => t.pool));
 let found = [];
 try { found = (await get('/api/genesis/alive')).coins; } catch (e) { console.error('Scan failed:', e.message); }
@@ -29,10 +29,7 @@ async function worker() {
   for (let t; (t = queue.shift());) {
     try {
       const d = await get('/api/genesis/first-hour?follow=' + encodeURIComponent(t.ticket));
-      const end = t.created + TAPE_MINUTES * 60000;
-      // Only candles that were closed when the server answered.
-      t.bars = d.bars.filter((b) => b.t * 1000 <= Math.min(end, d.now)).map((b) => [b.t, four(b.open), four(b.high), four(b.low), four(b.price), four(b.volume ?? 0)]);
-      t.polled = Date.now(); t.done = d.now >= end + 60000; read++;
+      Object.assign(t, record(t, d), { polled: Date.now() }); read++;
     } catch (e) {
       failed++;
       if (e.status === 410 || age(t) > 58) t.done = true; // the first hour is over, keep what was recorded
@@ -41,9 +38,10 @@ async function worker() {
   }
 }
 await Promise.all([worker(), worker(), worker(), worker()]);
-if (!read && !found.length) { console.error('Nothing could be read. State kept.'); process.exit(1); }
+if (!read) { console.error('Nothing could be read. State kept. Found ' + found.length + ', failed ' + failed); process.exit(1); }
 for (const t of tapes) if (t.done) delete t.ticket;
-// A finished coin without at least four traded minutes teaches nothing.
+// Only real pump.fun launches count. A finished coin without at least four traded minutes teaches nothing.
+tapes = tapes.filter((t) => t.mint.endsWith('pump'));
 tapes = tapes.filter((t) => !t.done || t.bars.length > 3 || held.has(t.pool));
 const done = tapes.filter((t) => t.done);
 if (done.length > keep) { const old = new Set(done.sort((a, b) => a.created - b.created).slice(0, done.length - keep).map((t) => t.pool)); tapes = tapes.filter((t) => !old.has(t.pool) || held.has(t.pool)); }

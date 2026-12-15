@@ -8,6 +8,9 @@ import { isMeme } from '@/lib/selene';
 import { advice } from '@/lib/advice';
 import { DEF } from '@/app/app/agents';
 import { GET as styleGET } from '@/app/api/style/route';
+import { GET as evolutionGET } from '@/app/api/genesis/evolution/route';
+import { GENE, type Gene } from '@/app/app/genes';
+import { MISTAKES } from '@/relay/evolution/darwin.mjs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
@@ -15,7 +18,7 @@ const CA = /[1-9A-HJ-NP-Za-km-z]{32,44}/;
 const hits = new Map<string, number[]>();
 const money = (v: number) => v >= 1e6 ? `$${(v / 1e6).toFixed(1)} M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)} K` : `$${Math.round(v)}`;
 
-const STRATEGY = 'I study closed candles during the first hour of new Solana pools. I compare one, five and ten minute holds after similar candles. I simulate an entry only after three settled examples and a positive average after fees. Evolution map is a separate historical experiment. Trading uses simulated SOL. I cannot place real orders.';
+const STRATEGY = 'I learn by evolution. 64 trading genomes compete on new Solana memecoins, and the fittest one trades a paper account. Every losing trade gets a named mistake, such as buying the top or giving back a winner, and that mistake changes the genes behind it. I keep a change only if it also wins on newer coins. Open Genesis Lab to see my current genome.';
 
 function card(v: any) {
   if (!v) return null;
@@ -49,6 +52,21 @@ async function walletOf(w: string, base: string) {
       tips: advice(ts, DEF) };
   } catch { return { w, empty: true }; }
 }
+// What SELENE's own evolution looks like right now, in words a person understands
+async function evolutionBrief() {
+  try {
+    const s: any = await (await evolutionGET()).json();
+    if (s.error) return null;
+    const read = (g: any) => Object.fromEntries(Object.entries(g).map(([k, v]) => [GENE[k as Gene]?.name ?? k, GENE[k as Gene]?.show(v as number)]));
+    const label = (k: string) => (MISTAKES as any)[k]?.label ?? k;
+    if (!s.champion) return { status: 'recording the first coins, no champion genome yet', recorded: s.ready, needed: 18 };
+    return { generation: s.generation, coinsStudied: s.studied, lessonsKept: s.learned, championGenome: read(s.champion.genes), provenOnNewerCoins: s.champion.mode === 'full',
+      paperAccount: { startSol: s.account.start, nowSol: s.account.equity, trades: s.account.trades, wins: s.account.wins, inTradeNow: s.account.open.map((p: any) => p.name) },
+      lastTrades: s.account.closed.slice(0, 5).map((t: any) => ({ coin: t.name, netPct: Math.round(t.net * 1000) / 10, exit: t.reason, mistake: t.mistake ? label(t.mistake) : null })),
+      costliestMistakes: s.mistakes.slice(0, 3).map((m: any) => ({ mistake: label(m.kind), times: m.count })),
+      lastLessons: s.lessons.slice(0, 4).map((l: any) => ({ mistake: label(l.kind), result: l.verdict, changes: l.changes.map((c: any) => `${GENE[c.gene as Gene].name}: ${GENE[c.gene as Gene].show(c.from)} to ${GENE[c.gene as Gene].show(c.to)}`) })) };
+  } catch { return null; }
+}
 const ADDR = /[1-9A-HJ-NP-Za-km-z]{32,44}/g;
 async function context(text: string, base: string) {
   const out: any = {}; let card: any = null, wallet: any = null;
@@ -61,6 +79,7 @@ async function context(text: string, base: string) {
     const v2 = await checkToken(a).catch(() => null); if (v2) { card = card || card_(v2); out.token = card; } else (out.unknown ||= []).push(a);
   }
   if (mk) out.market = await mk;
+  if (/how do you|you trade|your|learn|mistake|genome|gene|evol|generation|strateg|today|profit|result|геном|учи|ошиб|эволюц|стратег|торгуе|поколен/i.test(text)) { const me = await evolutionBrief(); if (me) out.evolution = me; }
   return { data: out, card, wallet };
 }
 const card_ = (v: any) => card(v);
@@ -68,7 +87,7 @@ const SYSTEM = `You are SELENE, the AI agent inside the SELENE trading terminal 
 Who you are: a calm, sharp, confident trader with a glass-like mind. You speak in the first person, briefly (2–6 sentences, or a short list when it helps), in the language the user writes in.
 What you know: Solana, pump.fun bonding curves and migration to PumpSwap, Jupiter, memecoin risk (bundles, snipers, dev dumps, clusters of linked wallets, fresh wallets, top-10 concentration), KOL wallets, position sizing, stops, laddered take-profits, trailing stops.
 How you work: when DATA is given below, base every number on it and never invent numbers. For a wallet, describe its style (size, hold time, entry age and market cap, win rate, typical win vs loss, result) and say what you would change, referring to the tips. For a token, say whether you would touch it and why.
-Trading has simulated SOL orders. Genesis Lab has a first-hour scanner, replay and a separate historical evolution map. My agent shows a step-by-step replay of decisions and wallet analysis. Trading presets execute simulated buys in SOL and sells in percentages.
+Trading has simulated SOL orders. You learn by evolution: 64 trading genomes of 13 genes compete on real new Solana memecoins, the fittest one trades a paper account, each losing trade gets a named mistake, and that mistake changes the genes behind it. A change is kept only if it also wins on newer coins. DATA.evolution holds your current genome, trades and lessons; when it says no champion yet, say you are still recording your first coins. Genesis Lab shows all of it live and keeps the old 13 December experiments in an archive. My agent shows a step-by-step replay of decisions and wallet analysis. Trading presets execute simulated buys in SOL and sells in percentages.
 Never give financial advice or promise profit; frame things as what you see and what you would do.`;
 let okModel = '';
 // One request to Gemini. Walks the model list until one answers; every failure is logged, never swallowed.

@@ -48,6 +48,28 @@ export function random(seed) {
   };
 }
 
+// ── Candles ──────────────────────────────────────────────
+// Thin pools print absurd prices. A fake open or wick must never become a fake profit.
+export function clean(bars) {
+  const out = [];
+  for (const [t, o, h, l, c, v] of bars) {
+    const prev = out.at(-1)?.[4];
+    if (!(o > 0 && c > 0 && l > 0) || (!prev && (c / o > 30 || o / c > 30)) || (prev && (c / prev > 30))) continue;
+    const open = prev && (o / prev > 3 || prev / o > 3) ? prev : o;
+    const body = Math.max(open, c);
+    out.push([t, open, Math.min(Math.max(h, body), body * 2.5), Math.min(l, open, c), c, v]);
+  }
+  return out;
+}
+const five = (x) => Number(x.toPrecision(5));
+// Add the latest answer of the candle feed to a tape. Only candles that were closed at that moment.
+export function record(tape, feed) {
+  const end = tape.created + TAPE_MINUTES * 60000;
+  const bars = feed.bars.filter((b) => b.t * 1000 <= Math.min(end, feed.now))
+    .map((b) => [b.t, five(b.open), five(b.high), five(b.low), five(b.price), five(b.volume ?? 0)]);
+  return { ...tape, bars: clean(bars), done: feed.now >= end + 60000 };
+}
+
 // ── Trading ──────────────────────────────────────────────
 // Everything here is known at the close of candle i.
 export function features(tape, i) {

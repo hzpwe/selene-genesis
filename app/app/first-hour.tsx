@@ -137,7 +137,7 @@ export default function FirstHour() {
           <button aria-pressed={history} onClick={() => select(true)}>
             Replay · 13 Dec
           </button>
-          <a href="#evolution">Evolution map ↓</a>
+          <a href="#benchmark">Evolution map ↓</a>
         </div>
       </header>
       <div className="fh-frame">
