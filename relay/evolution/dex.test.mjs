@@ -194,7 +194,7 @@ test('second page fills an empty launch window, still rejecting expired and non-
   assert.equal(res.source.pool, p.pool);
   assert.equal(res.bars.length, 4);
 });
-test('launch pagination stops on provider cooldown and caps empty scans at two requests', async () => {
+test('launch pagination stops on provider cooldown and ends empty scans after two requests', async () => {
   let calls = 0;
   await assert.rejects(scanLaunch(async () => {
     calls++;
@@ -209,4 +209,30 @@ test('launch pagination stops on provider cooldown and caps empty scans at two r
   assert.equal(calls, 2);
   assert.deepEqual(scan.bars, []);
   assert.equal(scan.source, undefined);
+});
+
+test('launch scan keeps paging through very young pools and stops after eight pages', async () => {
+  const p = pools[0], now = p.created + 300000;
+  const row = (pool, age) => ({
+    attributes: { address: pool.pool, name: pool.name, volume_usd: { h24: '100' },
+      pool_created_at: new Date(now - age).toISOString() },
+    relationships: { dex: { data: { id: p.venue } }, base_token: { data: { id: 'solana_' + p.mint } },
+      quote_token: { data: { id: 'solana_' + sol } } },
+  });
+  let calls = [];
+  const found = await scanLaunch(async (url) => {
+    calls.push(url);
+    if (url.includes('/ohlcv/')) return Response.json(payloads[0]);
+    return Response.json({ data: [url.endsWith('page=5') ? row(p, 300000) : row(pools[3], 30000)] });
+  }, now);
+  assert.equal(calls.length, 6);
+  assert.equal(found.source.pool, p.pool);
+  assert.equal(found.watch[0].pool, p.pool);
+  calls = [];
+  const none = await scanLaunch(async (url) => {
+    calls.push(url);
+    return Response.json({ data: [row(pools[3], 30000)] });
+  }, now);
+  assert.equal(calls.length, 8);
+  assert.equal(none.source, undefined);
 });

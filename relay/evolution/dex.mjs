@@ -14,15 +14,15 @@ export class RateLimit extends Error {}
 async function read(path, request, ttl) {
   const prev = cached.get(path);
   if (request === fetch && prev?.expires > Date.now()) return prev.promise;
+  const key = process.env.COINGECKO_API_KEY?.trim();
+  const demo = process.env.COINGECKO_PLAN?.trim().toLowerCase() === 'demo';
   const download = async () => {
     if (request === fetch) {
       if (Date.now() < blockedUntil) throw new RateLimit();
       const wait = nextRequest - Date.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      nextRequest = Date.now() + 2200;
+      nextRequest = Date.now() + (key && !demo ? 250 : Number(process.env.DEX_REQUEST_GAP_MS) || 2200);
     }
-    const key = process.env.COINGECKO_API_KEY?.trim();
-    const demo = process.env.COINGECKO_PLAN?.trim().toLowerCase() === 'demo';
     const base = !key ? root : demo
       ? 'https://api.coingecko.com/api/v3/onchain/networks/solana/'
       : 'https://pro-api.coingecko.com/api/v3/onchain/networks/solana/';
@@ -236,17 +236,19 @@ export async function scanLaunch(request = fetch, now = Date.now()) {
     .filter((p) => freshPair(p.created, now) && p.volume > 0)
     .sort((a, b) => b.volume - a.volume);
   let recent = eligible(await read('new_pools', request, 60000));
-  // Page 1 may consist entirely of pools too young for a closed minute.
+  // Solana opens so many pools that the first pages often span only a minute or two.
+  // Keep paging until one pair is old enough to have candles, up to eight pages.
   // Never page past errors, and never broaden the launch window or quote asset.
-  if (!recent.some((p) => now - p.created >= 120000)) {
-    const more = eligible(await read('new_pools?page=2', request, 60000));
-    const unique = new Map([...more, ...recent].map((p) => [p.pool, p]));
+  for (let page = 2; page <= 8 && !recent.some((p) => now - p.created >= 4 * 60000); page++) {
+    const payload = await read('new_pools?page=' + page, request, 60000);
+    if (!payload?.data?.length) break;
+    const unique = new Map([...eligible(payload), ...recent].map((p) => [p.pool, p]));
     recent = [...unique.values()].sort((a, b) => b.volume - a.volume);
   }
   // One bounded OHLCV request per scan, shared by simultaneous viewers.
   const selected = recent.find((p) => now - p.created >= 4 * 60000)
     ?? recent.find((p) => now - p.created >= 120000);
-  const watch = recent.slice(0, 8).map(({ name, pool, created, mint, venue }) => ({ name, pool, created, mint, venue }));
+  const watch = [...new Set([selected, ...recent])].filter(Boolean).slice(0, 8).map(({ name, pool, created, mint, venue }) => ({ name, pool, created, mint, venue }));
   if (!selected) return { watch, bars: [], now };
   const { name, pool, created, venue, mint } = selected;
   const candles = await read(
