@@ -339,3 +339,9 @@ html:root .dash.pro{--ax-card2:#101010;--ax-green:var(--accent);--m:#aaa69f;--ax
 :root .pro .qp .execdialog label.execrow span{display:flex;align-items:center;gap:4px}
 :root .pro .qp .execdialog label.execrow input{max-width:112px}
 :root .pro .qp .execdialog{max-height:88dvh;overflow:auto}
+.observer-summary{max-width:1440px;margin:0 auto 20px;background:#0d0d0c;padding:18px;border:1px solid #ffffff24;border-radius:14px;font:15px/1.5 var(--body-face)}
+.observer-summary summary{cursor:pointer;font-weight:500}
+.observer-summary summary span{color:var(--light);margin-left:14px;font:12px var(--mono)}
+.observer-summary div{display:flex;justify-content:space-between;border-top:1px solid #ffffff1a;padding:10px 0}
+.observer-summary p{margin:12px 0;color:var(--sub)}
+.observer-summary a{color:var(--light)}

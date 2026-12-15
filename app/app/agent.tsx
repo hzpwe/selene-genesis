@@ -1,6 +1,7 @@
 'use client';
 // Agent replay and leaderboard.
 import { useEffect, useMemo, useState } from 'react';
+import {useObserver} from './use-observer';
 import {pct,clock} from './launch-chart';
 import Fingerprint from './fingerprint';
 import sample from '@/relay/evolution/snapshots/xpay-sol.json';
@@ -58,6 +59,7 @@ export function NameAgent({ onSave, initial = '' }: { onSave: (name: string) => 
 export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow; onSave: (p: { name?: string; skin?: string }) => Promise<string | void>; demo?: boolean; wallet?: WalletInfo | null }) {
   const [name,rename]=useState(agent.name), [msg,note]=useState('');
   const [minute,seek]=useState(7), [playing,play]=useState(false);
+  const observer=useObserver(), report=observer?.report;
   const [memory,remember]=useState<number|null>(null);
   useEffect(()=>{
     try {
@@ -106,6 +108,12 @@ export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow
           <span>{minute} / {sample.bars.length}</span></div>
       </div>
     </section>
+    <details className="observer-summary">
+      <summary>Market memory <span>{report?(observer?.stale?'Last snapshot':report.count+' outcomes · '+report.pools+' pools'):'Device only'}</span></summary>
+      {report?<><p>Last scan {new Date(report.checked).toISOString().slice(0,16).replace('T',' ')} UTC · Last 24 hours, up to 2,000 outcomes.</p>
+        {report.holds.map(h=><div key={h.minutes}><b>{h.minutes} min</b><span>{h.count} samples</span><strong>{h.mean===null?'—':pct(h.mean)}</strong></div>)}
+        <p>Overlapping windows after 1% per side. These are averages, not portfolio returns. {observer?.stale?'Background data is stale and excluded from new decisions.':''} <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko ↗</a></p></>:<p>Shared observations unavailable. Open Genesis Lab to collect closed candles in this browser.</p>}
+    </details>
     {wallet && <WalletCard w={wallet}/>}
   </>;
 }

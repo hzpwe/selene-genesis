@@ -274,3 +274,11 @@ export async function firstHourReplay(request = fetch) {
   );
   return { source, now, watch: [], bars: launchMinutes(source, candles, now) };
 }
+
+// Revisit only a previously screened launch, even if discovery no longer lists it.
+export async function followLaunch(source, now, request=fetch) {
+  if(!freshPair(source.created,now) || !address.test(source.pool) || !address.test(source.mint) ||
+     !['pump-fun','pumpswap'].includes(source.venue)) throw Error('Ineligible observation');
+  const candles=await read('pools/'+source.pool+'/ohlcv/minute?aggregate=1&limit=61&currency=token',request,60000);
+  return {source,now,bars:launchMinutes(source,candles,now)};
+}

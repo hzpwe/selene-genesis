@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { review } from '@/relay/evolution/intrahour.mjs';
+import {useObserver} from './use-observer';
 import replay from '@/relay/evolution/snapshots/xpay-sol.json';
 import LaunchChart, { clock, pct, price, type Bar } from './launch-chart';
 import './first-hour.css';
@@ -80,6 +81,7 @@ function useScan() {
 
 export default function FirstHour() {
   const { snapshot, state, persisted } = useScan();
+  const observer=useObserver();
   const [recorded, select] = useState<boolean | null>(null);
   const [count, step] = useState(34);
   const [playing, play] = useState(false);
@@ -91,7 +93,10 @@ export default function FirstHour() {
     return () => clearInterval(timer);
   }, [playing, end, history]);
   const scan = history ? { ...replay, bars: replay.bars.slice(0, count) } : snapshot.scan;
-  const analysis = history ? review(scan) : snapshot.analysis;
+  const shared=!history && !!observer?.rows?.length;
+  const analysis = history ? review(scan) : shared
+    ? review(scan,[...snapshot.analysis.history,...observer!.rows])
+    : snapshot.analysis;
   const last = scan.bars.at(-1),
     source = scan.source;
   const moves = analysis.moves,
@@ -99,7 +104,7 @@ export default function FirstHour() {
   const age = (last.t * 1000 - source.created) / 60000;
   const closed = history
     ? end
-    : !!state || scan.now - source.created >= 3600000 || scan.now - last.t * 1000 >= 120000;
+    : !!state || Math.max(Date.now(),scan.now) - source.created >= 3600000 || Math.max(Date.now(),scan.now) - last.t * 1000 >= 120000 || signal?.t !== last.t;
   const recommendation = closed
     ? history
       ? 'Replay complete'
@@ -246,7 +251,7 @@ export default function FirstHour() {
             </div>
           </div>
           <h2>{recommendation}</h2>
-          <div className="evidence" key={last.t}><i/>{analysis.history.length} outcomes · {history?'Replay':'Local memory'}</div>
+          <div className="evidence" key={last.t}><i/>{analysis.history.length} outcomes · {history?'Replay':shared?'Shared + local':'Local memory'}</div>
           <p>
             {closed
               ? history
