@@ -21,10 +21,14 @@ async function read(path, request, ttl) {
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       nextRequest = Date.now() + 2200;
     }
-    const key = process.env.COINGECKO_PLAN === 'demo' && process.env.COINGECKO_API_KEY;
-    const base = key ? 'https://api.coingecko.com/api/v3/onchain/networks/solana/' : root;
+    const key = process.env.COINGECKO_API_KEY?.trim();
+    const demo = process.env.COINGECKO_PLAN?.trim().toLowerCase() === 'demo';
+    const base = !key ? root : demo
+      ? 'https://api.coingecko.com/api/v3/onchain/networks/solana/'
+      : 'https://pro-api.coingecko.com/api/v3/onchain/networks/solana/';
     const r = await request(base + path, {
-      headers: key ? { 'x-cg-demo-api-key': key } : {},
+      redirect: 'error',
+      headers: key ? { [demo ? 'x-cg-demo-api-key' : 'x-cg-pro-api-key']: key } : {},
       next: { revalidate: ttl / 1000 },
       signal: AbortSignal.timeout(6500),
     });
@@ -81,7 +85,7 @@ export function pools(payload, venue, until) {
 }
 
 export async function launches(request = fetch) {
-  const payload = await read('new_pools', request, 300000);
+  const payload = await read('new_pools', request, 60000);
   const now = Date.now();
   return pools(payload, 'pump-fun', now)
     .filter((p) => now - p.created < 3600000)
