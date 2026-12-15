@@ -13,13 +13,13 @@ export function useObserver(){
     async function read(){
       if(document.hidden)return;
       try{
-        const res=await fetch('/api/genesis/memory',{signal:controller.signal});
+        const res=await fetch('/api/genesis/memory',{signal:controller.signal,cache:'no-store'});
         const body:Memory=await res.json();
         if(!controller.signal.aborted)set(body);
       }catch{if(!controller.signal.aborted)set(null)}
     }
     read();
-    const timer=setInterval(read,300000);
+    const timer=setInterval(read,90000);
     document.addEventListener('visibilitychange',read);
     return ()=>{clearInterval(timer);controller.abort();document.removeEventListener('visibilitychange',read)};
   },[]);
