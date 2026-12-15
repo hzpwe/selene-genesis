@@ -35,6 +35,19 @@ class Live {
     if (typeof window === 'undefined') return;
     if (!this.relay && RELAY) this.openRelay();
     if (!this.pump) this.openPump();
+    this.reader ||= setInterval(() => { if (!document.hidden) this.readCurves(); }, 1500);
+  }
+  // Mayhem and cashback flags live on the bonding curve. The feed shows a coin only after this check has answered.
+  reader: ReturnType<typeof setInterval> | null = null; reading = false;
+  async readCurves() {
+    const todo = [...this.toks.values()].filter(t => t.cv === undefined && t.trades.length && t.pool).slice(0, 80);
+    if (!todo.length || this.reading) return;
+    this.reading = true;
+    try {
+      const j = await fetch('/api/curve?p=' + todo.map(t => t.pool).join(','), { signal: AbortSignal.timeout(8000) }).then(r => r.json());
+      for (const t of todo) { t.cv = j.curves?.[t.pool] ?? null; if (t.cv?.creator && !t.dev) t.dev = t.cv.creator; if (t.cv?.mayhem) { t.mayhem = true; if (!this.keep.has(t.mint)) this.drop(t.mint); } }
+    } catch { for (const t of todo) t.cv = null; } // an unanswered check must not hide the market
+    this.reading = false;
   }
   openRelay() {
     const ws = new WebSocket(RELAY); this.relay = ws;

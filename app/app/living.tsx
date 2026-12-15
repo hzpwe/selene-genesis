@@ -109,6 +109,27 @@ function Curve({ state }: { state: EvolutionState }) {
   </svg>;
 }
 
+const LIFE = 33; // minutes until a coin is recorded to the end
+function Nursery({ state: s }: { state: EvolutionState }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => { const t = setInterval(() => tick(Date.now()), 5000); return () => clearInterval(t); }, []);
+  const coins = [...s.watching].sort((a, b) => a.created - b.created);
+  return (
+    <ul className="gnx-nursery" aria-label="Coins being recorded now">
+      {coins.map((c) => {
+        const age = (now - c.created) / 60000;
+        return (
+          <li key={c.pool} style={{ ['--p' as string]: Math.min(1, age / LIFE) }}>
+            <a href={'https://www.geckoterminal.com/solana/pools/' + c.pool} target="_blank" rel="noreferrer">{c.name}</a>
+            <em className={c.move === null ? '' : tone(c.move)}>{c.move === null ? 'new' : pct(c.move)}</em>
+            <span>{age >= LIFE ? 'finishing' : Math.floor(age) + ' of ' + LIFE + ' min'}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function Living() {
   const { state: s, failed } = useEvolution();
   const [focus, look] = useState<Gene | null>(null), [held, hold] = useState('');
@@ -116,6 +137,10 @@ export default function Living() {
   const c = s.champion, a = s.account, kept = s.lessons.find((l) => l.verdict === 'kept' && c?.genes && l.changes.length);
   const changed = kept && c ? kept.changes.filter((x) => Math.abs(c.genes[x.gene] - x.to) < 1e-6).map((x) => x.gene) : [];
   const shown = a.open.find((p) => p.pool === held) ?? a.open[0], gain = a.equity / a.start - 1;
+  // The generation starts when the last coin it needs is complete. Passes run every two to five minutes.
+  const queue = s.watching.map((w) => w.created).sort((x, y) => x - y), last = queue[NEEDED - s.ready - 1];
+  const hatch = last ? new Date(Math.max(Date.now() + 120000, last + (LIFE + 5) * 60000)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const grown = Math.min(100, (100 * (s.ready + queue.slice(0, Math.max(0, NEEDED - s.ready)).reduce((n, t) => n + Math.min(1, (Date.now() - t) / (LIFE * 60000)), 0))) / NEEDED);
   return (
     <section className="gnx">
       <header className="gnx-top">
@@ -133,11 +158,14 @@ export default function Living() {
           </div>
         ) : (
           <div className="gnx-money">
-            <strong>{Math.min(s.ready, NEEDED)} of {NEEDED}</strong><span>coins recorded to the end</span>
-            <div className="gnx-bar"><i style={{ width: Math.min(100, (100 * s.ready) / NEEDED) + '%' }} /></div>
+            <strong>{hatch ? 'Around ' + hatch : 'Recording'}</strong>
+            <span>{hatch ? 'your time, the first generation is born. ' : ''}{s.watching.length} coins are being recorded now, {Math.min(s.ready, NEEDED)} of {NEEDED} are complete.</span>
+            <div className="gnx-bar"><i style={{ width: grown + '%' }} /></div>
           </div>
         )}
       </header>
+
+      {!c && s.watching.length > 0 && <Nursery state={s} />}
 
       <div className="gnx-genome">
         <Helix genes={c?.genes ?? null} changed={changed} focus={focus} onFocus={look} />
@@ -170,7 +198,7 @@ export default function Living() {
         </div>
       </div>}
 
-      <div className="gnx-two">
+      {c && <div className="gnx-two">
         <div>
           <h2>{a.open.length ? 'In the trade now' : 'Watching'}</h2>
           {a.open.length > 1 && <div className="gnx-tabs">{a.open.map((p) => <button key={p.pool} aria-pressed={p.pool === shown?.pool} onClick={() => hold(p.pool)}>{p.name}</button>)}</div>}
@@ -189,9 +217,9 @@ export default function Living() {
               <div><a href={'https://www.geckoterminal.com/solana/pools/' + t.pool} target="_blank" rel="noreferrer">{t.name}</a><b className={tone(t.net)}>{pct(t.net)}</b></div>
               <span>{clock(t.start)} to {clock(t.end!)} UTC, {REASON[t.reason!] ?? t.reason}{t.mistake ? <em>{label(t.mistake)}</em> : null}</span><i className={tone(t.pnl!)}>{sol(t.pnl!)}</i>
             </li>
-          ))}</ul> : <p>{c ? 'The champion trades only coins that launch after it was chosen. Its first result appears here.' : 'Trading starts with the first champion.'}</p>}
+          ))}</ul> : <p>The champion trades only coins that launch after it was chosen. Its first result appears here.</p>}
         </div>
-      </div>
+      </div>}
       <p className="gnx-fine">Paper trading on real CoinGecko candles. Entries fill at the next minute, each side costs 1.5% in fees and slippage, and a stop always counts before a target. Last pass {ago(s.checked)}{s.stale ? '. The worker is late, results may be old' : ''}. <a href="https://github.com/hzpwe/selene-observer" target="_blank" rel="noreferrer">See every pass on GitHub</a></p>
     </section>
   );
