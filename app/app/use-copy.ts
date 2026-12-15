@@ -45,5 +45,5 @@ export function useCopy(taken: Taken | null) {
     return () => { stop = true; clearTimeout(timer); };
   }, [taken?.id, taken?.at]);
   const mint = (p: Position) => tapes.current.get(p.pool)?.mint;
-  return { open: book.open.map((p) => ({ ...p, mint: mint(p) })) as Call[], closed: book.closed.map((p) => ({ ...p, mint: mint(p) })) as Call[], coins, note };
+  return { open: book.open.filter((p) => p.entry > 0).map((p) => ({ ...p, mint: mint(p) })) as Call[], closed: book.closed.map((p) => ({ ...p, mint: mint(p) })) as Call[], coins, note };
 }

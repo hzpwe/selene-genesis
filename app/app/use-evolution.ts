@@ -24,7 +24,10 @@ export function useEvolution() {
       try {
         const r = await fetch('/api/genesis/evolution', { signal: c.signal });
         if (!r.ok) throw Error();
-        set(await r.json()); fail(false);
+        const next: EvolutionState = await r.json();
+        // An order waiting for its fill has no price yet
+        next.account.open = next.account.open.filter((p) => p.entry > 0);
+        set(next); fail(false);
       } catch { if (!c.signal.aborted) fail(true); }
     }
     read();

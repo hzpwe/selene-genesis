@@ -61,7 +61,7 @@ async function evolutionBrief() {
     const label = (k: string) => (MISTAKES as any)[k]?.label ?? k;
     if (!s.champion) return { status: 'recording the first coins, no champion genome yet', recorded: s.ready, needed: 18 };
     return { generation: s.generation, coinsStudied: s.studied, lessonsKept: s.learned, championGenome: read(s.champion.genes), provenOnNewerCoins: s.champion.mode === 'full',
-      paperAccount: { startSol: s.account.start, nowSol: s.account.equity, trades: s.account.trades, wins: s.account.wins, inTradeNow: s.account.open.map((p: any) => p.name) },
+      paperAccount: { startSol: s.account.start, nowSol: s.account.equity, trades: s.account.trades, wins: s.account.wins, inTradeNow: s.account.open.filter((p: any) => p.entry > 0).map((p: any) => p.name) },
       lastTrades: s.account.closed.slice(0, 5).map((t: any) => ({ coin: t.name, netPct: Math.round(t.net * 1000) / 10, exit: t.reason, mistake: t.mistake ? label(t.mistake) : null })),
       costliestMistakes: s.mistakes.slice(0, 3).map((m: any) => ({ mistake: label(m.kind), times: m.count })),
       lastLessons: s.lessons.slice(0, 4).map((l: any) => ({ mistake: label(l.kind), result: l.verdict, changes: l.changes.map((c: any) => `${GENE[c.gene as Gene].name}: ${GENE[c.gene as Gene].show(c.from)} to ${GENE[c.gene as Gene].show(c.to)}`) })) };
