@@ -46,7 +46,7 @@ No production deployment or real-money trading is part of this branch.
 
 ## How CoinGecko API is used
 
-Genesis calls the Solana network endpoints for DEX pools, minute OHLCV and new pools through CoinGecko Demo REST with a server-side demo key, or public GeckoTerminal without one. See [the adapter](relay/evolution/dex.mjs) and [experiment design](relay/evolution/README.md). Copy [.env.example](.env.example) to .env.local only for optional integrations. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
+Genesis calls the Solana network endpoints for DEX pools, minute OHLCV and new pools through CoinGecko Pro REST for Analyst (set COINGECKO_PLAN=pro and COINGECKO_API_KEY on the server), Demo REST for COINGECKO_PLAN=demo, or public GeckoTerminal without a key. See [the adapter](relay/evolution/dex.mjs) and [experiment design](relay/evolution/README.md). Copy [.env.example](.env.example) to .env.local only for optional integrations. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
 
 The existing terminal and wallet analysis use CoinGecko where configured. Genesis replay is independent of the relay.
 
