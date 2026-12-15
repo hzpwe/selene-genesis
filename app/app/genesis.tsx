@@ -47,8 +47,8 @@ export default function Genesis(props: Props) {
   const scope = 'dex';
   return (
     <>
-      <FirstHour />
       <Experiment key={scope} scope={scope} {...props} />
+      <FirstHour />
     </>
   );
 }
@@ -438,7 +438,7 @@ function Launches() {
       }
     };
     refresh();
-    const timer = setInterval(refresh, 300000);
+    const timer = setInterval(refresh, 30000);
     return () => {
       clearInterval(timer);
       controller.abort();
@@ -447,7 +447,7 @@ function Launches() {
   return (
     <div className="lab-launches">
       <strong>New pump.fun pools · last hour</strong>
-      <p>GeckoTerminal · Watchlist only. These launches are separate from yesterday’s replay.</p>
+      <p>CoinGecko · Watchlist only. These launches are separate from yesterday’s replay.</p>
       {error
         ? 'New pools unavailable · Replay remains available'
         : !items

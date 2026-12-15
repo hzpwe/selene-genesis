@@ -80,7 +80,8 @@ export function pools(payload, venue, until) {
         .replace(/[^a-zA-Z0-9._$-]/g, '')
         .slice(0, 20) || mint.slice(0, 6);
     const volume = Number(a.volume_usd?.h24);
-    return [{ name, mint, pool, venue, created, volume: Number.isFinite(volume) && volume > 0 ? volume : 0 }];
+    const cap = Number(a.market_cap_usd);
+    return [{ name, mint, pool, venue, created, cap:Number.isFinite(cap)&&cap>0?cap:null, volume: Number.isFinite(volume) && volume > 0 ? volume : 0 }];
   });
 }
 
@@ -112,7 +113,7 @@ export function selectPools(swap, curve, day) {
   return chosen;
 }
 
-function series(pool, payload, from, to) {
+function series(pool, payload, from, to, interval=60) {
   const rows = payload?.data?.attributes?.ohlcv_list;
   if (
     payload?.meta?.base?.address !== pool.mint ||
@@ -124,7 +125,7 @@ function series(pool, payload, from, to) {
   for (const row of rows) {
     if (!Array.isArray(row)) throw Error('Malformed candle');
     const [t, open, high, low, close, volume] = row;
-    if (!Number.isSafeInteger(t) || t % 60) throw Error('Invalid timestamp');
+    if (!Number.isSafeInteger(t) || t % interval) throw Error('Invalid timestamp');
     if (t < from || t >= to || t * 1000 < pool.created) continue;
     if (
       bars.has(t) ||
@@ -231,24 +232,25 @@ export function launchMinutes(pool, payload, now) {
 }
 
 export async function scanLaunch(request = fetch, now = Date.now()) {
+  const newest = (a,b) => Math.floor(b.created/30000)-Math.floor(a.created/30000)
+    || (a.cap??Infinity)-(b.cap??Infinity) || b.created-a.created || b.volume-a.volume;
   const eligible = (payload) => ['pump-fun', 'pumpswap']
     .flatMap((venue) => pools(payload, venue, now))
     .filter((p) => freshPair(p.created, now) && p.volume > 0)
-    .sort((a, b) => b.volume - a.volume);
-  let recent = eligible(await read('new_pools', request, 60000));
+    .sort(newest);
+  let recent = eligible(await read('new_pools', request, 30000));
   // Page 1 may consist entirely of pools too young for a closed minute.
   // Never page past errors, and never broaden the launch window or quote asset.
-  if (!recent.some((p) => now - p.created >= 120000)) {
-    const more = eligible(await read('new_pools?page=2', request, 60000));
+  if (!recent.some((p) => now - p.created >= 60000)) {
+    const more = eligible(await read('new_pools?page=2', request, 30000));
     const unique = new Map([...more, ...recent].map((p) => [p.pool, p]));
-    recent = [...unique.values()].sort((a, b) => b.volume - a.volume);
+    recent = [...unique.values()].sort(newest);
   }
   // One bounded OHLCV request per scan, shared by simultaneous viewers.
-  const selected = recent.find((p) => now - p.created >= 4 * 60000)
-    ?? recent.find((p) => now - p.created >= 120000);
-  const watch = recent.slice(0, 8).map(({ name, pool, created, mint, venue }) => ({ name, pool, created, mint, venue }));
+  const selected = recent.find(p => now - p.created >= 60000);
+  const watch = recent.slice(0, 8).map(({ name, pool, created, mint, venue, cap }) => ({ name, pool, created, mint, venue, cap }));
   if (!selected) return { watch, bars: [], now };
-  const { name, pool, created, venue, mint } = selected;
+  const { name, pool, created, venue, mint, cap } = selected;
   const candles = await read(
     'pools/' + pool + '/ohlcv/minute?aggregate=1&limit=61&currency=token',
     request,
@@ -257,7 +259,7 @@ export async function scanLaunch(request = fetch, now = Date.now()) {
   return {
     watch,
     now,
-    source: { name, pool, created, venue, mint },
+    source: { name, pool, created, venue, mint, cap },
     bars: launchMinutes(selected, candles, now),
   };
 }
@@ -285,4 +287,14 @@ export async function followLaunch(source, now, request=fetch) {
      !['pump-fun','pumpswap'].includes(source.venue)) throw Error('Ineligible observation');
   const candles=await read('pools/'+source.pool+'/ohlcv/minute?aggregate=1&limit=61&currency=token',request,60000);
   return {source,now,bars:launchMinutes(source,candles,now)};
+}
+
+export async function secondBars(source,now,request=fetch){
+  if(!freshPair(source.created,now)||!address.test(source.pool)||!address.test(source.mint))throw Error('Invalid pool');
+  const payload=await read('pools/'+source.pool+'/ohlcv/second?aggregate=1&limit=300&currency=token',request,6000);
+  const end=Math.floor(now/1000);
+  if(payload?.data?.attributes?.ohlcv_list?.length===0)return [];
+  return [...series(source,payload,Math.max(end-600,Math.ceil(source.created/1000)),end,1)]
+    .filter(([,b])=>b.volume>0).sort(([a],[b])=>a-b)
+    .map(([t,b])=>({t:t+1,open:b.open,high:b.high,low:b.low,price:b.close,volume:b.volume}));
 }

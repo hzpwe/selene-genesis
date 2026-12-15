@@ -417,7 +417,7 @@ main,nav,footer{position:relative;z-index:2}
 </section>
 <section id="scenes" aria-label="Selene in seven scenes">
   <article class="chapter" id="scene-1" aria-label="New pairs">
-    <video muted playsinline loop preload="none" poster="/reach3.jpg" data-src="/reach3.mp4" aria-label="Selene · New pairs"></video>
+    <video muted playsinline preload="none" poster="/reach3.jpg" data-src="/reach3.mp4" aria-label="Selene · New pairs"></video>
     <div class="caption">
       <small>01 &nbsp; / &nbsp; New pairs</small>
       <h2>The first<br><em>hour.</em></h2>
@@ -427,7 +427,7 @@ main,nav,footer{position:relative;z-index:2}
     <button class="playback" type="button" aria-label="Play video">▶</button>
   </article>
   <article class="chapter" id="scene-2" aria-label="Research">
-    <video muted playsinline loop preload="none" poster="/s-reach.jpg" data-src="/s-reach.mp4" aria-label="Selene · Research"></video>
+    <video muted playsinline preload="none" poster="/s-reach.jpg" data-src="/s-reach.mp4" aria-label="Selene · Research"></video>
     <div class="caption">
       <small>02 &nbsp; / &nbsp; Research</small>
       <h2>What’s<br><em>moving?</em></h2>
@@ -437,7 +437,7 @@ main,nav,footer{position:relative;z-index:2}
     <button class="playback" type="button" aria-label="Play video">▶</button>
   </article>
   <article class="chapter" id="scene-3" aria-label="Trading">
-    <video muted playsinline loop preload="none" poster="/s-touch.jpg" data-src="/s-touch.mp4" aria-label="Selene · Trading"></video>
+    <video muted playsinline preload="none" poster="/s-touch.jpg" data-src="/s-touch.mp4" aria-label="Selene · Trading"></video>
     <div class="caption">
       <small>03 &nbsp; / &nbsp; Trading</small>
       <h2>Read the<br><em>chart.</em></h2>
@@ -447,7 +447,7 @@ main,nav,footer{position:relative;z-index:2}
     <button class="playback" type="button" aria-label="Play video">▶</button>
   </article>
   <article class="chapter" id="scene-4" aria-label="Wallet analysis">
-    <video muted playsinline loop preload="none" poster="/s-think.jpg" data-src="/s-think.mp4" aria-label="Selene · Wallet analysis"></video>
+    <video muted playsinline preload="none" poster="/s-think.jpg" data-src="/s-think.mp4" aria-label="Selene · Wallet analysis"></video>
     <div class="caption">
       <small>04 &nbsp; / &nbsp; Wallet analysis</small>
       <h2>Know your<br><em>habits.</em></h2>
@@ -457,7 +457,7 @@ main,nav,footer{position:relative;z-index:2}
     <button class="playback" type="button" aria-label="Play video">▶</button>
   </article>
   <article class="chapter" id="scene-5" aria-label="Genesis Lab">
-    <video muted playsinline loop preload="none" poster="/s-ring.jpg" data-src="/s-ring.mp4" aria-label="Selene · Genesis Lab"></video>
+    <video muted playsinline preload="none" poster="/s-ring.jpg" data-src="/s-ring.mp4" aria-label="Selene · Genesis Lab"></video>
     <div class="caption">
       <small>05 &nbsp; / &nbsp; Genesis Lab</small>
       <h2>Trace the<br><em>evolution.</em></h2>
@@ -467,7 +467,7 @@ main,nav,footer{position:relative;z-index:2}
     <button class="playback" type="button" aria-label="Play video">▶</button>
   </article>
   <article class="chapter" id="scene-6" aria-label="Conversation">
-    <video muted playsinline loop preload="none" poster="/s-float.jpg" data-src="/s-float.mp4" aria-label="Selene · Conversation"></video>
+    <video muted playsinline preload="none" poster="/s-float.jpg" data-src="/s-float.mp4" aria-label="Selene · Conversation"></video>
     <div class="caption">
       <small>06 &nbsp; / &nbsp; Conversation</small>
       <h2>Talk to<br><em>Selene.</em></h2>
@@ -477,7 +477,7 @@ main,nav,footer{position:relative;z-index:2}
     <button class="playback" type="button" aria-label="Play video">▶</button>
   </article>
   <article class="chapter" id="scene-7" aria-label="Results">
-    <video muted playsinline loop preload="none" poster="/s-back.jpg" data-src="/s-back.mp4" aria-label="Selene · Results"></video>
+    <video muted playsinline preload="none" poster="/s-back.jpg" data-src="/s-back.mp4" aria-label="Selene · Results"></video>
     <div class="caption">
       <small>07 &nbsp; / &nbsp; Results</small>
       <h2>How did<br><em>she do?</em></h2>
@@ -519,10 +519,43 @@ main,nav,footer{position:relative;z-index:2}
   let active = -1;
   let paused = motion.matches;
   let gallery = new URLSearchParams(location.search).get('view') === 'gallery';
+  // Backward playbackRate is unavailable in many browsers. Seek one decoded frame at a time there.
+  const backwards=new WeakSet();
+  const frames=new WeakMap();
+  function stopFrame(video){
+    cancelAnimationFrame(frames.get(video));
+    frames.delete(video);
+  }
+  function bounce(video,button){
+    stopFrame(video);
+    let at=performance.now(), pos=video.currentTime;
+    function frame(t){
+      if(document.hidden||paused||chapters[active]?.querySelector('video')!==video){stopFrame(video);return}
+      if(!video.seeking && t-at>=1000/30){
+        pos=Math.max(0,pos-Math.min(.12,(t-at)/1000));
+        at=t;
+        video.currentTime=pos;
+        if(!pos){
+          backwards.delete(video);
+          stopFrame(video);
+          video.play().catch(()=>{button.textContent='▶';button.setAttribute('aria-label','Play video')});
+          return;
+        }
+      }
+      frames.set(video,requestAnimationFrame(frame));
+    }
+    frames.set(video,requestAnimationFrame(frame));
+    button.textContent='Ⅱ';button.setAttribute('aria-label','Pause video');
+  }
   function playback() {
     chapters.forEach((card, i) => {
       const video = card.querySelector('video');
-      if (i !== active || paused || document.hidden) { video.pause(); return; }
+      if (i !== active || paused || document.hidden) {
+        video.pause();stopFrame(video);
+        const b=card.querySelector('.playback');b.textContent='▶';b.setAttribute('aria-label','Play video');
+        return;
+      }
+      if(backwards.has(video)){bounce(video,card.querySelector('.playback'));return}
       if (!video.src) video.src = video.dataset.src;
       video.muted = true;
       video.play().catch(() => { /* Keep the poster and manual play control on low power devices. */ });
@@ -569,14 +602,20 @@ main,nav,footer{position:relative;z-index:2}
   chapters.forEach((card,i) => {
     const video = card.querySelector('video');
     const button = card.querySelector('.playback');
+    video.loop=false;
+    video.addEventListener('ended',()=>{
+      backwards.add(video);
+      if(i===active&&!paused&&!document.hidden)bounce(video,button);
+    });
     function sync() {
+      if(frames.has(video))return;
       button.textContent = video.paused ? '▶' : 'Ⅱ';
       button.setAttribute('aria-label',video.paused ? 'Play video' : 'Pause video');
     }
     video.addEventListener('playing',sync);
     video.addEventListener('pause',sync);
     button.onclick = () => {
-      paused = !video.paused;
+      paused = frames.has(video) || !video.paused;
       if (active !== i) jump(i);
       else playback();
     };

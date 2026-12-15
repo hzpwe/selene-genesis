@@ -119,49 +119,38 @@ export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow
 }
 
 export function Leaderboard({ me }: { me?: string }) {
-  const [scope,setScope]=useState('first');
+
+  const observer=useObserver();
+  const recent=observer?.report;
+  const [source,view]=useState<'sample'|'recent'>('sample');
+  const liveRows=observer?.rows;
   const results=useMemo(()=>{
-    const {history}=review(sample);
+    const history=source==="recent"?(liveRows||[]):review(sample).history;
     return [1,5,10].map((minutes,i)=>{
       const group=history.filter(h=>h.minutes===minutes);
-      const mean=group.reduce((a,r)=>a+r.net,0)/group.length;
-      return {minutes,count:group.length,mean,win:group.filter(r=>r.net>0).length/group.length,
+      const mean=group.reduce((a,r)=>a+r.net,0)/(group.length||1);
+      return {minutes,count:group.length,mean,win:group.filter(r=>r.net>0).length/(group.length||1),
        genes:{minFlow:.54+i*.19,stop:.007,take:.009,maxHold:60*minutes}};
     });
-  },[]);
-  const [offline,mark]=useState(false);
-  const [by, setBy] = useState<'pnl' | 'winrate'>('pnl'), [rows, setRows] = useState<AgentRow[] | null>(null), [err, setErr] = useState('');
-  useEffect(() => { let off = false; setRows(null); setErr('');mark(false);if(scope==='first')return;
-    const load = () => fetch('/api/leaderboard?scope='+scope+'&by=' + by).then(r => r.json()).then(j => { if (off) return; setErr(j.ok?'':'Ranking unavailable. Retrying shortly.'); mark(j.db===false); setRows(j.rows||[]); }).catch(()=>{if(!off){setRows([]);setErr('Ranking unavailable. Retrying shortly.')}});
-    load(); const iv = setInterval(load, 30_000); return () => { off = true; clearInterval(iv); }; }, [by,scope]);
-  const top = useMemo(() => (rows || []).slice(0, 3), [rows]);
+  },[source,liveRows]);
+  const [by,setBy]=useState<'pnl'|'winrate'>('pnl');
   return <div className="lb">
     <div className="lb-head">
-      <h2>Leaderboard</h2>
-      <div className="ck-tabs">{['first','sol','meme'].map(k=><button key={k} className={scope===k?'on':''} aria-pressed={scope===k} onClick={()=>setScope(k)}>{k==='first'?'First hour':k==='meme'?'Meme history':'SOL history'}</button>)}</div>
-      <div className="ck-tabs" role="tablist">{([['pnl', '7d return'], ['winrate', 'Win rate']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={by === k} className={by === k ? 'on' : ''} onClick={() => setBy(k)}>{scope==='first' && k==='pnl'?'Avg. return':t}</button>)}</div>
+      <h2>Strategy leaders</h2>
+      <div className="ck-tabs">
+        <button className={source==='sample'?'on':''} onClick={()=>view('sample')}>XPAY replay</button>
+        <button className={source==='recent'?'on':''} onClick={()=>view('recent')}>New pairs · 24h</button>
+      </div>
+      <div className="ck-tabs" role="tablist">{([['pnl', '7d return'], ['winrate', 'Win rate']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={by === k} className={by === k ? 'on' : ''} onClick={() => setBy(k)}>{k==='pnl'?'Avg. return':t}</button>)}</div>
     </div>
-    {err && <p className="err">{err}</p>}
-    {scope==='first'?<>
-      <div className="board-caption"><small>XPAY / SOL　 ·　 13 DEC 2026　 /　 PUMPSWAP</small><h3>Holding periods</h3><p>Three fixed exit rules on the same first hour of trading. Each entry starts at the next open.</p></div>
-      <div className="trial-ranks">{[...results].sort((a,b)=>by==='pnl'?b.mean-a.mean:b.win-a.win).map((r,i)=><div key={r.minutes}>
+
+      <div className="board-caption"><small>{source==="recent"?"SOL pools · "+(recent?.pools||0)+" pools in memory":"XPAY / SOL · 13 DEC 2026 / PUMPSWAP"}</small><h3>Which holding period performed best?</h3><p>Compare selling after 1, 5 or 10 minutes. Avg. return includes fees. Win rate is the share of profitable windows. This ranks strategies, not traders.</p></div>
+      {source==="recent"&&!liveRows?.length&&<p>{observer?.stale?"Scan outdated. Waiting for the next update.":"No completed windows yet."}</p>}<div className="trial-ranks">{[...results].filter(r=>r.count>0).sort((a,b)=>by==='pnl'?b.mean-a.mean:b.win-a.win).map((r,i)=><div key={r.minutes}>
         <small>#{i+1}　 /　 {r.count} windows</small>
-        <Fingerprint genes={r.genes}/><h3>{r.minutes} min hold</h3>
+        <h3>{r.minutes} min hold</h3>
         <strong className={by==='pnl' && r.mean<0?'dn':''}>{((by==='pnl'?r.mean:r.win)*100).toFixed(2)}%</strong>
         <p>{by==='pnl'?'Average net return':'Positive windows'}</p>
       </div>)}</div>
-      <p className="fine">Historical comparison · 1% fee per side · Overlapping windows, no portfolio P&amp;L or player ranking. <a href={'https://www.geckoterminal.com/solana/pools/'+sample.source.pool} target="_blank" rel="noreferrer">CoinGecko data ↗</a></p>
-      </>:err?null:!rows ? <p className="fine">Loading agents…</p> : !rows.length ? <p className="fine">{offline?'Community rankings require a connected database. The first-hour comparison is available offline.':'No eligible simulations this week.'}</p> : <>
-      <div className="lb-podium">{top.map((r, i) => <div key={r.name} className={'card lb-p p' + (i + 1) + (r.name === me ? ' me' : '')} style={{ ['--g' as any]: skin(r.skin).glow }}>
-        <em>#{i + 1}</em><Orb s={skin(r.skin)} size={i ? 64 : 84} /><b>{r.name}</b><LevelBadge xp={r.xp} />
-        <strong className={by === 'pnl' ? ((r.wk_pnl || 0) >= 0 ? 'up' : 'dn') : ''}>{by === 'pnl' ? `${(r.wk_pnl || 0) >= 0 ? '+' : '−'}${fmt(Math.abs(r.wk_pnl || 0), 3)}%` : `${Math.round((r.winrate || 0) * 100)}%`}</strong>
-      </div>)}</div>
-      <ol className="card lb-list">{rows.slice(3).map((r, i) => <li key={r.name} className={r.name === me ? 'me' : ''}>
-        <em>{i + 4}</em><Orb s={skin(r.skin)} size={28} /><b>{r.name}</b><LevelBadge xp={r.xp} /><span className="sp" />
-        <small>{by === 'pnl' ? `${r.wk_trades} trades` : `${r.trades} trades`}</small>
-        <strong className={by === 'pnl' ? ((r.wk_pnl || 0) >= 0 ? 'up' : 'dn') : ''}>{by === 'pnl' ? `${(r.wk_pnl || 0) >= 0 ? '+' : '−'}${fmt(Math.abs(r.wk_pnl || 0), 3)}%` : `${Math.round((r.winrate || 0) * 100)}%`}</strong>
-      </li>)}</ol>
-    </>}
-    {scope!=='first'&&<p className="fine">Historical spot simulations in USDC · Last seven complete UTC days. Sum of daily simulated returns and trade-weighted win rate. Minimum 20 holdout trades per run.</p>}
-  </div>;
+      <p className="fine">Past observations · 1% fee per side · Overlapping windows, no portfolio P&amp;L or player ranking. <a href={source==="recent"?'https://www.coingecko.com/en/api':'https://www.geckoterminal.com/solana/pools/'+sample.source.pool} target="_blank" rel="noreferrer">CoinGecko data ↗</a></p>
+      </div>;
 }
