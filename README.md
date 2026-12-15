@@ -4,7 +4,9 @@
 
 Explore the first hour of new Solana pools. The public demo opens without a wallet. The preview parameter selects a local demo profile on the production site.
 
-- **Trading** starts with a historical XPAY/SOL simulation. No wallet funds are used.
+- **Trading → New pairs · SOL** scans Solana pools every minute while visible. CoinGecko Pro supplies onchain pools and closed candles when configured. The signed pool selection expires after the first hour. SOL replay is a separate historical XPAY simulation. No wallet funds are used.
+
+  Manual and auto paper accounts each start with 1 virtual SOL per browser tab. Manual orders target the next minute close with the displayed fees and slippage limit. Auto uses the scanner's pick independently of manual selection. It requires three or more matching samples and positive mean after fees. It allocates 0.05 SOL, rejects an entry more than 5% above the signal, then exits at a predetermined 1, 5 or 10 minute close. Each side costs 1%. Auto assumes no additional priority fee or price impact. A missing exit leaves the position unresolved. The signal model uses next opens, so its estimates can differ from forward fills. Leaving Trading pauses polling. On return the simulation can reconcile already scheduled fills from available candles.
 - **Genesis Lab** scans for new pairs. Select Latest scan when candles are available. The lab defaults to the dated replay while the feed is unavailable or has fewer than five candles. Evolution map compares historical strategies.
 - **My agent → Market memory** reads the [public observer](https://github.com/hzpwe/selene-observer) every 90 seconds while visible. Check the scan timestamp. The worker requests a run every five minutes but updates may be delayed. Reading the report does not trigger a scan or train a model.
 - **Leaders** includes a historical comparison of holding periods. Signed-in features, live trade streaming and persistent rankings require additional services listed below.

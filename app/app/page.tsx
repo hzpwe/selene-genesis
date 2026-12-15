@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import bs58 from 'bs58';
 import dynamic from 'next/dynamic';
+const NewPairs = dynamic(() => import('./new-pairs'));
 const SolReplay = dynamic(() => import('./sol-replay'));
 
 
@@ -519,7 +520,7 @@ function Dashboard({
 }) {
   const s = st.s;
   const [profile, setProfile] = useState<any>(null);
-  const [mode, switchMode] = useState<'sol' | 'relay'>(live.hasRelay ? 'relay' : 'sol');
+  const [mode, switchMode] = useState<'sol' | 'relay' | 'pairs'>('pairs');
   const practice = mode !== 'relay';
   const [tab, setTab] = useState<'trade' | 'agent' | 'identity' | 'board'>(() => {
     const value = new URLSearchParams(location.search).get('tab');
@@ -537,7 +538,7 @@ function Dashboard({
   useEffect(()=>{
     function visit(e:CustomEvent) {
       if(!['trade','agent','identity'].includes(e.detail))return;
-      if(e.detail==='trade')switchMode('sol');
+      if(e.detail==='trade')switchMode('pairs');
       const url=new URL(location.href);
       url.hash='';
       history.replaceState(history.state,'',url);
@@ -869,9 +870,10 @@ function Dashboard({
       {tab === 'trade' ? (
         <>
           <div className="modebar">
+            <button aria-pressed={mode==='pairs'} onClick={()=>switchMode('pairs')}>New pairs · SOL</button>
             {live.hasRelay ? (
               <button aria-pressed={!practice} onClick={() => switchMode('relay')}>
-                New pairs
+                Stream
               </button>
             ) : (
               <button onClick={() => setTab('agent')}>Scan new pairs ↗</button>
@@ -881,6 +883,7 @@ function Dashboard({
             </button>
 
           </div>
+          {mode==='pairs' && <NewPairs/>}
           {mode === 'sol' && <SolReplay onLab={() => setTab('agent')} />}
           {!practice && (
             <div className="tx-grid" key="t">

@@ -246,7 +246,7 @@ export async function scanLaunch(request = fetch, now = Date.now()) {
   // One bounded OHLCV request per scan, shared by simultaneous viewers.
   const selected = recent.find((p) => now - p.created >= 4 * 60000)
     ?? recent.find((p) => now - p.created >= 120000);
-  const watch = recent.slice(0, 8).map(({ name, pool, created }) => ({ name, pool, created }));
+  const watch = recent.slice(0, 8).map(({ name, pool, created, mint, venue }) => ({ name, pool, created, mint, venue }));
   if (!selected) return { watch, bars: [], now };
   const { name, pool, created, venue, mint } = selected;
   const candles = await read(
