@@ -1,6 +1,13 @@
-# SELENE 2.0 · selene-evolution
+# SELENE Genesis · 2.0
 
-SELENE combines a Solana paper terminal, charts, wallet analysis, chat, voice and a personal evolution lab. This branch is under development. The public site may run a different revision.
+[Open SELENE](https://selene-genesis-jn51.vercel.app/) · [Genesis Lab](https://selene-genesis-jn51.vercel.app/app?preview=1&tab=agent) · [My agent](https://selene-genesis-jn51.vercel.app/app?preview=1&tab=identity)
+
+Explore the first hour of new Solana pools. The public demo opens without a wallet. The preview parameter selects a local demo profile on the production site.
+
+- **Trading** starts with a historical XPAY/SOL simulation. No wallet funds are used.
+- **Genesis Lab** scans for new pairs. Select Latest scan when candles are available. The lab defaults to the dated replay while the feed is unavailable or has fewer than five candles. Evolution map compares historical strategies.
+- **My agent → Market memory** reads the [public observer](https://github.com/hzpwe/selene-observer) every 90 seconds while visible. Check the scan timestamp. The worker requests a run every five minutes but updates may be delayed. Reading the report does not trigger a scan or train a model.
+- **Leaders** includes a historical comparison of holding periods. Signed-in features, live trade streaming and persistent rankings require additional services listed below.
 
 ## Start locally
 
@@ -42,7 +49,7 @@ Genesis filters for Solana pools quoted in wrapped SOL on PumpSwap and pump.fun.
 - The existing [relay](relay/README.md) supplies live token trades to the terminal when configured through `NEXT_PUBLIC_RELAY_URL`. PumpPortal launch metadata alone cannot populate a trade chart. SOL/USDC is an approximate USD reference. Manual paper positions use browser storage under a separate versioned key. Earlier local positions are left untouched. Simulated exits require an open terminal and fresh quotes.
 - Wallet style analysis depends on the existing Helius and CoinGecko configuration. The optional language model and voice integrations retain their existing environment variables. Chat has a built-in fallback. Voice can use browser speech synthesis when recorded audio is unavailable.
 
-No production deployment or real-money trading is part of this branch.
+All trades in the public demo are simulated.
 
 ## How CoinGecko API is used
 
