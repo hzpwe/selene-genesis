@@ -148,9 +148,9 @@ export default function Living() {
         <div>
           <h1>{born ? `Generation ${s.generation}` : 'The first genomes are about to hatch'}</h1>
           <p>{born
-            ? `${s.size} trading genomes compete on new Solana memecoins. The best one trades, the worst die out, and every mistake rewrites a gene. So far: ${s.studied} coins studied, ${s.learned} ${s.learned === 1 ? 'lesson' : 'lessons'} kept.`
+            ? `64 genomes compete in every generation, and ${s.size} of them traded enough to be ranked this time. The best one trades, the worst die out, and every mistake rewrites a gene. So far: ${s.studied} coins studied, ${s.learned} ${s.learned === 1 ? 'lesson' : 'lessons'} kept.`
             : `Selene already trades new memecoins by her first instincts and records every coin from launch. Once ${NEEDED} of them have lived through their first half hour, 64 genomes start to compete and she begins to change.`}</p>
-          {v?.champion && v.trader.trades > 0 && <p className="gnx-versus">On the same {v.coins} coins her first instincts average <em className={tone(v.trader.mean)}>{pct(v.trader.mean)}</em> per trade. This genome averages <em className={tone(v.champion.mean)}>{pct(v.champion.mean)}</em>.</p>}
+          {v?.champion && v.trader.trades > 0 && <p className="gnx-versus">On the same {v.coins} coins her first instincts average <em className={tone(v.trader.mean)}>{pct(v.trader.mean)}</em> per trade. This genome averages <em className={tone(v.champion.mean)}>{pct(v.champion.mean)}</em> over {v.champion.trades} {v.champion.trades === 1 ? 'trade' : 'trades'}. She learned from most of these coins, so the paper account is the fairer test.</p>}
         </div>
         {born ? (
           <div className="gnx-money">
