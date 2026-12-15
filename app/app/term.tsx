@@ -1,4 +1,5 @@
 'use client';
+import Quick from './quick';
 // Trading terminal: live feed of pump.fun coins 0–10 min old, TradingView candles of the coin you click, and the trade panel.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { live, stats, pairOf, progress, type Tok } from '@/lib/live';
@@ -254,38 +255,21 @@ export function tradeProfile(): Prof { if (typeof window === 'undefined') return
  if(saved && [saved.slip,saved.prio,saved.tip].every(v=>Number.isFinite(v)&&v>=0) && saved.slip<=100 && saved.prio<=1 && saved.tip<=1)return saved;
  const ps = rd<Prof[]>('selene:prof', DPROF), i = rd<number>('selene:prof:i', 0); return ps[i] || DPROF[0]; }
 export const autoExit = () => typeof window === 'undefined' ? true : rd<boolean>('selene:autoexit', true);
-// A preset button you can rename: double-click (or the pencil) turns it into an input
-function Preset({ v, on, onPick, onEdit, cls, suf = '' }: { v: number; on?: boolean; onPick: () => void; onEdit: (n: number) => void; cls?: string; suf?: string }) {
-  const [ed, setEd] = useState(false), [t, setT] = useState(String(v));
-  if (ed) return <input className={'tx-pin-in ' + (cls || '')} autoFocus value={t} onChange={e => setT(e.target.value)} onBlur={() => { const n = +t.replace(',', '.'); if (n > 0) onEdit(n); setEd(false); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEd(false); }} />;
-  return <button className={(on ? 'on ' : '') + (cls || '')} onClick={onPick} onDoubleClick={() => { setT(String(v)); setEd(true); }} title="Double-click to edit">{v}{suf}<i className="tx-pen" onClick={e => { e.stopPropagation(); setT(String(v)); setEd(true); }}>✎</i></button>;
-}
-
 // ── Right panel ───────────────────────────────────────────
-export function TradePanel({ mint, pos, settings, paused, onBuy, onSell, onToggle, onEdit, children }: { mint: string | null; pos: any | null; settings: any; paused: boolean; onBuy: (m: string, sol: number) => void; onSell: (pool: string, pct: number) => void; onToggle: (on: boolean) => void; onEdit: () => void; children?: React.ReactNode }) {
-  const [sell, changeSide]=useState(false);
- const [amount, setAmount]=useState("0.1");
- const [fraction, setFraction]=useState(100);
+export function TradePanel({ mint, pos, remaining, settings, paused, onBuy, onSell, onToggle, onEdit, children }: { mint: string | null; pos: any | null; remaining: number; settings: any; paused: boolean; onBuy: (m: string, sol: number) => void; onSell: (pool: string, pct: number) => void; onToggle: (on: boolean) => void; onEdit: () => void; children?: React.ReactNode }) {
  const [, refresh]=useState(0);
  useEffect(()=>{const timer=setInterval(()=>refresh(i=>i+1),1000);return ()=>clearInterval(timer)},[]);
- useEffect(()=>{changeSide(false);setFraction(100)},[mint]);
  const t=mint?live.toks.get(mint):null;
  const usd=live.solUsd;
  const pair=t&&usd?pairOf(t,usd):null;
- const size=Number(amount);
  const pf=tradeProfile();
- const fee=size*.01+pf.tip+pf.prio;
- const impact=pair?.liq?size*usd/pair.liq:.01;
- const stale=!t||!t.pu||Date.now()-t.last>30000||!usd;
- const reason=stale?'Waiting for a quote':sell?(!pos?'No open position':''):!freshPair(t.mig??t.born,Date.now())||t.custom?'Entry closed':!(size>0&&Number.isFinite(size))?'Enter SOL amount':impact*100>pf.slip?'Reduce amount':'';
+ const stale=!t?'Select a new pair':!t.pu||Date.now()-t.last>30000||!usd?'Waiting for a fresh price':'';
+ const value=pos&&pos.entry>0?pos.size*pos.px/pos.entry:0;
  return <aside className="tx-panel ticket" data-tour="buy">
- <div className="switcher">{['Buy','Sell'].map((label,i)=><button key={label} aria-pressed={sell===!!i} onClick={()=>changeSide(!!i)}>{label}</button>)}</div>
- <small>{sell?'Share of position':'You spend'}</small>
- {sell?<h2>{fraction}%</h2>:<label><input aria-label="SOL amount" type="number" step="0.01" min="0" value={amount} onChange={e=>setAmount(e.target.value)}/> SOL</label>}
- <div className="sizes">{(sell?[25,50,75,100]:[.05,.1,.25,.5]).map(v=><button key={v} aria-pressed={v===(sell?fraction:size)} onClick={()=>sell?setFraction(v):setAmount(String(v))}>{v}{sell?'%':''}</button>)}</div>
- {!sell&&<><p>Estimated fees <b>{(size>0?fee:0).toFixed(4)} SOL</b></p><p>Total <b>{(size>0?size+fee:0).toFixed(4)} SOL</b></p></>}
- <button className="submit" disabled={!!reason} onClick={()=>sell?onSell(pos.pool,fraction):t&&onBuy(t.mint,size)}>{reason||((sell?'Sell ':'Buy ')+t?.sym)}</button>
- {pos&&<p>Open position <b>{pos.size.toFixed(3)} SOL</b></p>}
+ <Quick symbol={t?.sym||'—'} cash={remaining} value={value} pnl={value-(pos?.size||0)} slip={pf.slip} fixed={pf.tip+pf.prio}
+ buyLock={stale||(!t||!freshPair(t.mig??t.born,Date.now())||t.custom?'Entry closed':'')}
+ sellLock={stale||(!pos?'No open position':'')}
+ order={(sell,n)=>sell?onSell(pos.pool,n):t&&onBuy(t.mint,n)}/>
  {pair&&<div className="insight"><small>SELENE</small><div>{pair.why}</div></div>}
  {t&&<details><summary>Holder map</summary>{children}</details>}
  </aside>;

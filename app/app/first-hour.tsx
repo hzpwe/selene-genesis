@@ -246,6 +246,7 @@ export default function FirstHour() {
             </div>
           </div>
           <h2>{recommendation}</h2>
+          <div className="evidence" key={last.t}><i/>{analysis.history.length} outcomes · {history?'Replay':'Local memory'}</div>
           <p>
             {closed
               ? history

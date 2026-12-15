@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import bs58 from 'bs58';
 import dynamic from 'next/dynamic';
 const SolReplay = dynamic(() => import('./sol-replay'));
-const Practice = dynamic(() => import('./practice'));
-import Execution from './execution';
+
+
 import Brain from './brain';
 import WavePattern from '@/components/ui/wave-pattern';
 import Spotlight from '@/components/ui/spotlight';
@@ -17,7 +17,7 @@ import Bubbles from './bubbles';
 import { freshPair } from '@/relay/evolution/launch-window.mjs';
 import { Feed, Chart as TxChart, TradePanel, Toasts, k$, tradeProfile, autoExit } from './term';
 import { Quiz, Advice, Tour, AskChat, quizTips, type Tip } from './onboard';
-import Agent, { Leaderboard, NameAgent, LevelBadge, type AgentRow, type WalletInfo } from './agent';
+import Agent, { Leaderboard, NameAgent, type AgentRow, type WalletInfo } from './agent';
 import AuthScreen from '@/components/ui/modern-login-signup';
 import { cleanName, levelOf, skin as skinOf, tiny } from '@/lib/xp';
 import { live, pairOf, progress } from '@/lib/live';
@@ -519,7 +519,7 @@ function Dashboard({
 }) {
   const s = st.s;
   const [profile, setProfile] = useState<any>(null);
-  const [mode, switchMode] = useState<'sol' | 'relay' | 'legacy'>(live.hasRelay ? 'relay' : 'sol');
+  const [mode, switchMode] = useState<'sol' | 'relay'>(live.hasRelay ? 'relay' : 'sol');
   const practice = mode !== 'relay';
   const [tab, setTab] = useState<'trade' | 'agent' | 'identity' | 'board'>(() => {
     const value = new URLSearchParams(location.search).get('tab');
@@ -781,8 +781,7 @@ function Dashboard({
       ),
     );
   const posOf = selMint ? st.pos.find((p) => p.mint === selMint) || null : null;
-  const xp = agent?.xp || 0,
-    lv = levelOf(xp);
+
   const applyPatch = (patch: Record<string, number>, on?: boolean) =>
     upd((x) =>
       log(
@@ -830,17 +829,6 @@ function Dashboard({
             )}
           </>
         )}
-        <div className="tx-lv" title={`${fmt(xp)} XP · Saved spot experiments only`}>
-          <span className="tx-ring" style={{ ['--p' as any]: `${(lv.into / lv.span) * 100}%` }}>
-            <b>{lv.level}</b>
-          </span>
-          <div>
-            <b>Level {lv.level}</b>
-            <small>
-              {fmt(lv.into)} / {fmt(lv.span)} XP
-            </small>
-          </div>
-        </div>
         {tab === 'trade' && !practice && (
           <>
             <span className="tx-pill">
@@ -891,18 +879,9 @@ function Dashboard({
             <button aria-pressed={mode === 'sol'} onClick={() => switchMode('sol')}>
               SOL replay
             </button>
-            <Execution practice={mode === 'legacy'} />
+
           </div>
           {mode === 'sol' && <SolReplay onLab={() => setTab('agent')} />}
-          {mode === 'legacy' && <Practice />}
-          {practice && (
-            <button
-              className="older-sessions"
-              onClick={() => switchMode(mode === 'legacy' ? 'sol' : 'legacy')}
-            >
-              {mode === 'legacy' ? 'Back to SOL replay' : 'Older practice sessions · USD'}
-            </button>
-          )}
           {!practice && (
             <div className="tx-grid" key="t">
               <Feed
@@ -918,6 +897,7 @@ function Dashboard({
                 mint={selMint}
                 pos={posOf}
                 settings={s}
+                remaining={Math.max(0,s.budget-st.pos.reduce((sum,p)=>sum+p.size,0))}
                 paused={st.paused}
                 onBuy={buyNow}
                 onSell={sellPart}

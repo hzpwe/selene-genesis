@@ -1,12 +1,12 @@
 'use client';
-// Your agent: its name, level, XP and skins. And the leaderboard of all agents.
+// Agent replay and leaderboard.
 import { useEffect, useMemo, useState } from 'react';
-import Brain from './brain';
+import {pct,clock} from './launch-chart';
 import Fingerprint from './fingerprint';
 import sample from '@/relay/evolution/snapshots/xpay-sol.json';
 import {review} from '@/relay/evolution/intrahour.mjs';
-import { DEF_ON } from './agents';
-import { SKINS, skin, levelOf, type Skin } from '@/lib/xp';
+
+import { skin, levelOf, type Skin } from '@/lib/xp';
 
 export type WalletInfo = { address: string; embedded: boolean; onExport: () => void };
 // The user's own Solana wallet, created at sign-up
@@ -56,54 +56,58 @@ export function NameAgent({ onSave, initial = '' }: { onSave: (name: string) => 
 }
 
 export default function Agent({ agent, onSave, demo, wallet }: { agent: AgentRow; onSave: (p: { name?: string; skin?: string }) => Promise<string | void>; demo?: boolean; wallet?: WalletInfo | null }) {
-  const xp = agent.xp || 0, l = levelOf(xp), cur = skin(agent.skin);
-  const [pick, setPick] = useState(cur.id), [name, setName] = useState(agent.name), [msg, setMsg] = useState('');
-  useEffect(() => { setPick(agent.skin); setName(agent.name); }, [agent.skin, agent.name]);
-  const shown = skin(pick);
-  const [form,setForm]=useState(false);
-  const portraits=['selene','smile','look','shock','shock','angry'];
-  const portrait=portraits[SKINS.indexOf(shown)] || 'selene';
-  const save = async (p: { name?: string; skin?: string }) => { setMsg(''); const e = await onSave(p); setMsg(e || 'Saved'); setTimeout(() => setMsg(''), 1800); };
-  const next = SKINS.find(s => s.lvl > l.level);
-  return <div className="ag">
-    <section className="card glow ag-stage" style={{ ['--g' as any]: shown.glow }}>
-      <div className="id-switch">
-       <button aria-pressed={!form} onClick={()=>setForm(false)}>Portrait</button>
-       <button aria-pressed={form} onClick={()=>setForm(true)}>Network</button></div>
-      {form?<Brain on={DEF_ON} coreName={agent.name} palette={shown.core} />:<img src={'/'+portrait+'.jpg'} alt={shown.name+' portrait'} className={'agent-picture '+shown.id} />}
-      <div className="ag-skin-name"><small>{pick===agent.skin?"Equipped":"Preview"}</small><b>{shown.name}</b><span>{shown.about}</span></div>
-    </section>
-    <section className="ag-side">
-      <div className="card ag-id">
-        <form className="ag-name" onSubmit={e => { e.preventDefault(); if (name.trim() !== agent.name) save({ name: name.trim() }); }}>
-          <input maxLength={20} value={name} onChange={e => setName(e.target.value)} aria-label="Agent name" />
-          {name.trim() !== agent.name && <button className="ghost sm">Rename</button>}
+  const [name,rename]=useState(agent.name), [msg,note]=useState('');
+  const [minute,seek]=useState(7), [playing,play]=useState(false);
+  const [memory,remember]=useState<number|null>(null);
+  useEffect(()=>{
+    try {
+      const rows=JSON.parse(localStorage.getItem('selene:sol-window:v1')||'[]');
+      if(Array.isArray(rows))remember(rows.length);
+    } catch {}
+  },[]);
+  useEffect(()=>{
+    if(!playing)return;
+    if(minute>=sample.bars.length){play(false);return}
+    const timer=setTimeout(()=>seek(minute+1),1500);
+    return ()=>clearTimeout(timer);
+  },[minute,playing]);
+  const result=useMemo(()=>review({...sample,bars:sample.bars.slice(0,minute)}),[minute]);
+  const candle=sample.bars[minute-1], last=result.moves.at(-1);
+  const move=last?.t===candle.t?last:null;
+  const decision=!move?'Replay complete':move.count<3?'Collecting examples':move.enter?'Simulate entry':'Skip this entry';
+  return <>
+    <section className="mind">
+      <div className="mind-face">
+        <img src="/selene.jpg" alt="Selene"/>
+        <form onSubmit={async e=>{e.preventDefault();if(name.trim()!==agent.name)note(await onSave({name:name.trim()})||'Saved')}}>
+          <input aria-label="Agent name" maxLength={20} value={name} onChange={e=>{rename(e.target.value);note('')}}/>
+          {name.trim()!==agent.name && <button>Rename</button>}
+          <span role="status">{msg}</span>
         </form>
-        <div className="ag-lvl">
-          <div className="ag-lvl-n"><small>Level</small><b>{l.level}</b></div>
-          <div className="ag-bar"><i style={{ width: `${(l.into / l.span) * 100}%` }} /><span>{fmt(l.into)} / {fmt(l.span)} XP</span></div>
-        </div>
-        <p className="fine">{next ? <>Level {next.lvl} opens <b>{next.name}</b>.</> : 'Every skin is open.'} Total {fmt(xp)} XP.</p>
-        <ul className="ag-rules">
-          <li><b>+40</b> per eligible spot generation</li>
-          <li><b>+20</b> for passing the holdout</li>
-          <li>First-hour simulations earn no XP. Skins are cosmetic.</li>
-        </ul>
-        {msg && <p className="fine ok">{msg}</p>}
+        <div className="memory-note"><b>{memory??'—'}</b><span>Live outcomes saved on this device<br/>Replay stays separate</span></div>
       </div>
-      {wallet && <WalletCard w={wallet} />}
-      <div className="card ag-skins">
-        <h3>Choose a skin</h3>
-        <div className="sk-grid">{SKINS.map(s => { const lock = s.lvl > l.level, on = s.id === agent.skin;
-          return <button key={s.id} className={'sk' + (pick === s.id ? ' pick' : '') + (lock ? ' lock' : '') + (on ? ' on' : '')} onClick={() => setPick(s.id)} aria-pressed={pick===s.id} aria-label={`${s.name}${lock ? `, opens at level ${s.lvl}` : ''}`}>
-            <Orb s={s} size={52} locked={lock} /><b>{s.name}</b><small>{lock ? `Level ${s.lvl}` : on ? 'Equipped' : 'Open'}</small></button>; })}</div>
-        {pick !== agent.skin && (shown.lvl <= l.level
-          ? <button className="cta sm" onClick={() => save({ skin: pick })}><i className="glint" />Equip {shown.name}</button>
-          : <p className="fine">Reach level {shown.lvl} to equip {shown.name}. You can still look at it.</p>)}
-        {demo && <p className="fine">Demo agent lives only in this browser and is not on the leaderboard.</p>}
+      <div className="mind-run">
+        <header><span>XPAY / SOL　 ·　 Replay</span><time>{clock(candle.t)} UTC</time></header>
+        <h2>{decision}</h2>
+        <p>{!move?'The first hour is over. Replay from the start to follow every decision.':move.count<3?'I need at least three completed examples after the same candle direction.':move.enter?'The best average after fees is positive. I would enter at the next open and hold for '+move.minutes+' min.':'No tested hold with enough examples has a positive average after fees.'}</p>
+        <div className="mind-track" key={minute}>
+          <div>01　Candle<b>{candle.price>candle.open?'Green':'Red or flat'}</b></div>
+          <div>02　Outcomes<b>{result.history.length}</b></div>
+          <div>03　Best hold<b>{move&&move.count>=3?move.minutes+' min':'—'}</b></div>
+        </div>
+        <small>Average after fees · Matching candles</small>
+        {[1,5,10].map(n=>{
+          const opt=move?.options.find(o=>o.minutes===n);
+          const val=opt?.mean??0;
+          return <div key={n} className="hold-line"><span>{n} min</span><i><em style={{width:Math.min(50,Math.abs(val)*250)+'%',left:val>=0?'50%':'auto',right:val<0?'50%':'auto',background:val<0?'#fa887e':'var(--accent)'}}/></i><b>{opt?.count?pct(val):'—'}</b><span>×{opt?.count??0}</span></div>
+        })}
+        <div className="play-line"><button onClick={()=>{if(minute===sample.bars.length)seek(1);play(!playing)}}>{playing?'Ⅱ Pause':minute===sample.bars.length?'↻ Restart':'▶ Play'}</button>
+          <input type="range" min={1} max={sample.bars.length} aria-label="Replay candle" value={minute} onChange={e=>{play(false);seek(+e.target.value)}}/>
+          <span>{minute} / {sample.bars.length}</span></div>
       </div>
     </section>
-  </div>;
+    {wallet && <WalletCard w={wallet}/>}
+  </>;
 }
 
 export function Leaderboard({ me }: { me?: string }) {

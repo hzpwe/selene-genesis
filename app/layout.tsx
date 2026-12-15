@@ -7,6 +7,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/eclipse.svg" />
         <script src="/appearance.js" />
         <script defer src="/filament.js" />
         <link rel="stylesheet" href="/finish.css" />

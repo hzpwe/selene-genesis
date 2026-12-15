@@ -62,8 +62,8 @@ export function Advice({ title, sub, tips, onApply, onClose }: { title: string; 
 // A short guide with direct navigation. Every screen is available without a wallet.
 const STEPS = [
  {id:'agent', title:'Read her decisions.', name:'Genesis Lab', src:'s-touch', copy:'Follow new Solana pools for their first hour. In Replay, press Play to see which holding times Selene tests and when she skips an entry.'},
- {id:'trade', title:'Try a trade in SOL.', name:'Trading', src:'s-back', copy:'Start with 1 simulated SOL. Pick a size, check fees and buy. Advance a minute to see the price change, then sell a share.'},
- {id:'identity', title:'Make Selene yours.', name:'My agent', src:'s-float', copy:'Give your agent a name, preview skins and review a public Solana wallet. The color button in the header changes the whole workspace.'},
+ {id:'trade', title:'Try a trade in SOL.', name:'Trading', src:'s-back', copy:'Start with 1 simulated SOL. Tap a green amount to buy instantly. Advance a minute, then tap a red percentage to sell. Edit P1–P3 with the pencil.'},
+ {id:'identity', title:'Make Selene yours.', name:'My agent', src:'s-float', copy:'Press Play to watch decisions change after each candle. Replay uses historical data and keeps your live observations separate.'},
 ] as const;
 export function Tour({onClose}:{onClose:()=>void}){
  const [step,show]=useState(0);

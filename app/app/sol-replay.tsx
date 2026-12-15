@@ -1,4 +1,5 @@
 'use client';
+import Quick from './quick';
 import { useEffect, useState } from 'react';
 import sample from '@/relay/evolution/snapshots/xpay-sol.json';
 import { paperFill } from '@/relay/evolution/paper-fill.mjs';
@@ -38,29 +39,9 @@ export default function SolReplay({ onLab }: { onLab: () => void }) {
   }, [account]);
   const { index, cash, units, log } = account;
   const [error, warn] = useState('');
-  const [selling, side] = useState(false);
-  const [size, edit] = useState('0.1');
-  const [share, part] = useState(100);
-  const [playing, play] = useState(false);
+  const [playing,play]=useState(false);
   const [settings, change] = useState(tradeProfile);
-  const bar = bars[index],
-    next = bars[index + 1],
-    amount = selling ? share : Number(size);
-  const gross = selling ? (units * bar.price * amount) / 100 : amount;
-  const fee = gross * 0.01 + settings.prio + settings.tip;
-  const value = units * bar.price;
-  const reason =
-    selling && !units
-      ? 'No XPAY to sell'
-      : !selling && !next
-        ? 'First hour ended'
-        : !Number.isFinite(amount) || amount <= 0
-          ? 'Enter a valid size'
-          : !selling && amount > cash
-            ? 'Insufficient SOL'
-            : fee >= gross
-              ? 'Fees exceed order'
-              : '';
+  const bar=bars[index],next=bars[index+1],value=units*bar.price;
   useEffect(() => {
     const refresh = () => change(tradeProfile());
     window.addEventListener('selene:execution', refresh);
@@ -75,7 +56,7 @@ export default function SolReplay({ onLab }: { onLab: () => void }) {
     const id = setInterval(advance, 1250);
     return () => clearInterval(id);
   }, [playing, !!next]);
-  function submit() {
+  function submit(selling:boolean,amount:number) {
     play(false);
     const fill = paperFill({
       cash,
@@ -99,7 +80,7 @@ export default function SolReplay({ onLab }: { onLab: () => void }) {
       log: [{ t: bar.t, sell: selling, delta: fill.delta, fee: fill.fee, px: fill.px }, ...log],
     });
   }
-  const estimated = Number.isFinite(gross) ? Math.max(0, gross - fee) : 0;
+
   return (
     <section className="sol-replay">
       <div className="sol-grid">
@@ -146,7 +127,6 @@ export default function SolReplay({ onLab }: { onLab: () => void }) {
               onClick={() => {
                 play(false);
                 set(initial);
-                side(false);
                 warn('');
               }}
             >
@@ -166,89 +146,10 @@ export default function SolReplay({ onLab }: { onLab: () => void }) {
           </div>
         </div>
         <aside>
-          <small>Simulated portfolio</small>
-          <h2>{sol(cash + value)}</h2>
-          <div className="sol-row">
-            <span>Available</span>
-            <b>{sol(cash)}</b>
-          </div>
-          <div className="sol-row">
-            <span>XPAY held</span>
-            <b>{units.toLocaleString('en-US', { maximumFractionDigits: 2 })}</b>
-          </div>
-          <div className="sol-side">
-            {['Buy', 'Sell'].map((s, i) => (
-              <button
-                key={s}
-                onClick={() => {
-                  side(!!i);
-                  warn('');
-                }}
-                aria-pressed={selling === !!i}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <label>
-            {selling ? 'Position to sell' : 'Spend including fees'}
-            {selling ? (
-              <strong>{share}%</strong>
-            ) : (
-              <div className="sol-amount">
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={size}
-                  onChange={(e) => {
-                    edit(e.target.value);
-                    warn('');
-                  }}
-                />
-                SOL
-              </div>
-            )}
-          </label>
-          <div className="sol-sizes">
-            {(selling ? [25, 50, 75, 100] : [0.05, 0.1, 0.25, 0.5]).map((n) => (
-              <button
-                key={n}
-                aria-pressed={n === amount}
-                onClick={() => {
-                  if (selling) part(n);
-                  else edit(String(n));
-                  warn('');
-                }}
-              >
-                {n}
-                {selling ? '%' : ''}
-              </button>
-            ))}
-          </div>
-          <div className="sol-row">
-            <span>Est. fees</span>
-            <b>{reason ? '—' : sol(fee)}</b>
-          </div>
-          <div className="sol-row">
-            <span>Est. receive</span>
-            <b>
-              {reason
-                ? '—'
-                : selling
-                  ? sol(estimated)
-                  : Math.floor(estimated / bar.price).toLocaleString('en-US') + ' XPAY'}
-            </b>
-          </div>
-          <button className="primary" disabled={!!reason} onClick={submit}>
-            {reason || (selling ? 'Sell ' + share + '% of XPAY' : 'Buy XPAY · ' + sol(amount))}
-          </button>
-          <div role="status" className="sol-meta">
-            {error ||
-              (!next
-                ? 'Final close · exits only'
-                : 'Fills at the next open · 1% per side + priority fee and tip')}
-          </div>
+          <Quick symbol="XPAY" cash={cash} value={value} pnl={cash+value-1} slip={settings.slip}
+            fixed={settings.prio+settings.tip} replay order={submit}
+            buyLock={next?'':'First hour ended · exits only'} sellLock={units?'':'No position'}
+            status={error||(!next?'First hour ended · exits only':log[0]?(log[0].sell?'Sold':'Bought')+' XPAY · Fee '+sol(log[0].fee):'One click · Simulated fill at next open')}/>
         </aside>
       </div>
       <div className="fh-log">

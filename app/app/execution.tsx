@@ -102,15 +102,7 @@ export default function Execution({ practice }: { practice: boolean }) {
   }
   return (
     <div className="execbar">
-      <button onClick={open}>
-        RPC · {custom ? 'Custom' : 'Solana'} <span>↗</span>
-      </button>
-      <button onClick={open}>
-        Slippage <b>{saved.slip}%</b>
-      </button>
-      <button className="feeedit" onClick={open}>
-        Fees <b>{+(saved.prio + saved.tip).toFixed(7)} SOL</b>
-      </button>
+      <button onClick={open} aria-label="RPC, slippage and fees" title="RPC, slippage and fees" aria-haspopup="dialog">⚙　{custom?'Custom RPC':'RPC'}</button>
       <dialog ref={dialog} className="execdialog" onClose={() => request.current?.abort()}>
         <div className="execrow">
           <h2>Trade settings</h2>
