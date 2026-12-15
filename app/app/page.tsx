@@ -886,7 +886,11 @@ function Dashboard({
           <Leaderboard />
         </div>
       )}
-      <p className="disc">Solana · Data provided by CoinGecko</p>
+      <p className="disc">
+        <a className="cg-by" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+          <img src="/logos/coingecko.svg" alt="" width="20" height="20" /> Powered by CoinGecko API
+        </a>
+      </p>
 
       {adv && (
         <Advice

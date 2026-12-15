@@ -2,7 +2,7 @@
 
 **An AI agent that learns to trade new Solana memecoins by evolution.**
 
-[Open SELENE](https://selene-mu.vercel.app/) · [Genesis Lab](https://selene-mu.vercel.app/app?preview=1&tab=agent) · [Terminal](https://selene-mu.vercel.app/app?preview=1&tab=trade) · [Every training pass, public](https://github.com/hzpwe/selene-observer)
+[Open SELENE](https://selene-mu.vercel.app/) · [Genesis Lab](https://selene-mu.vercel.app/app?preview=1&tab=agent) · [Terminal](https://selene-mu.vercel.app/app?preview=1&tab=trade) · [Public training log](https://github.com/hzpwe/selene-observer)
 
 No wallet or account is needed. Accounts are switched off for now, so everyone gets the full demo.
 
@@ -24,7 +24,7 @@ No wallet or account is needed. Accounts are switched off for now, so everyone g
 
 ## Live evolution
 
-Selene learns to trade new memecoins by natural selection. The engine is [darwin.mjs](relay/evolution/darwin.mjs), one pass is [evolve.mjs](relay/evolve.mjs), and every pass is committed to the [public observer](https://github.com/hzpwe/selene-observer), so the history of each generation can be checked.
+Selene learns to trade new memecoins by natural selection. The engine is [darwin.mjs](relay/evolution/darwin.mjs), one pass is [evolve.mjs](relay/evolve.mjs), and its state is committed to the [public observer](https://github.com/hzpwe/selene-observer) every few minutes, so the history of the generations can be checked.
 
 1. **Find.** The CoinGecko megafilter returns pump.fun and PumpSwap coins up to ten minutes old with at least $5k market cap and $2k liquidity, busiest first. Tokens that were not launched on pump.fun are dropped.
 2. **Record.** Each coin is recorded as one minute candles until it is 32 minutes old. Absurd prices from thin pools are repaired or dropped.
@@ -48,7 +48,9 @@ npm test
 npm run dev
 ```
 
-Open [Genesis Lab](http://localhost:3000/app?preview=1&tab=agent). To see the public training state locally, start with `SELENE_OBSERVER=github npm run dev`. To train your own agent, set `COINGECKO_API_KEY` and `COINGECKO_PLAN=pro`, keep the app running and repeat `node relay/evolve.mjs`. It writes to `.selene/`.
+Open [Genesis Lab](http://localhost:3000/app?preview=1&tab=agent). No key is needed: without one the app reads the public GeckoTerminal API, which is slower and has tighter limits.
+
+Copy [.env.example](.env.example) to `.env.local` for more. `SELENE_OBSERVER=github` shows the live training state, and `COINGECKO_API_KEY` with `COINGECKO_PLAN=pro` unlocks the megafilter, holders and traders. To train your own agent, set `COINGECKO_API_KEY` and `COINGECKO_PLAN=pro`, keep the app running and repeat `node relay/evolve.mjs`. It writes to `.selene/`.
 
 The public agent runs the same script in [GitHub Actions](https://github.com/hzpwe/selene-observer/actions). It reads candles through the deployed site, so the API key never leaves the server.
 
@@ -69,13 +71,13 @@ The terminal, the evolution engine, the portrait and the public training log wer
 - Set a private random `SESSION_SECRET` of at least 32 characters for signed sessions. Phantom signs a login challenge. Privy uses `NEXT_PUBLIC_PRIVY_APP_ID` and verifies the access token server-side.
 - Set `DATABASE_URL` to an isolated PostgreSQL database for authenticated history, XP and ranking. Remote connections require trusted TLS. Without storage the lab offers preview only.
 - The existing [relay](relay/README.md) supplies live token trades to the terminal when configured through `NEXT_PUBLIC_RELAY_URL`. PumpPortal launch metadata alone cannot populate a trade chart. SOL/USDC is an approximate USD reference. Manual paper positions use browser storage under a separate versioned key. Earlier local positions are left untouched. Simulated exits require an open terminal and fresh quotes.
-- Wallet style analysis depends on the existing Helius and CoinGecko configuration. The chat uses Gemini through `GEMINI_API_KEY`. Chat has a built-in fallback. 
+- Wallet style analysis depends on the existing Helius and CoinGecko configuration. The chat uses Gemini through `GEMINI_API_KEY`. Without it she answers from built-in replies.
 
 All trades in the public demo are simulated.
 
 ## How CoinGecko API is used
 
-Genesis calls the Solana network endpoints for DEX pools, minute OHLCV and new pools through CoinGecko Pro REST for Analyst (set COINGECKO_PLAN=pro and COINGECKO_API_KEY on the server), Demo REST for COINGECKO_PLAN=demo, or public GeckoTerminal without a key. See [the adapter](relay/evolution/dex.mjs) and [experiment design](relay/evolution/README.md). Copy [.env.example](.env.example) to .env.local only for optional integrations. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
+Genesis calls the Solana network endpoints for DEX pools, minute OHLCV and new pools through CoinGecko Pro REST for Analyst (set COINGECKO_PLAN=pro and COINGECKO_API_KEY on the server), Demo REST for COINGECKO_PLAN=demo, or public GeckoTerminal without a key. See [the adapter](relay/evolution/dex.mjs) and [experiment design](relay/evolution/README.md). Powered by [CoinGecko API](https://www.coingecko.com/en/api).
 
 The existing terminal and wallet analysis use CoinGecko where configured. Genesis replay is independent of the relay.
 

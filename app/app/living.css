@@ -192,3 +192,8 @@
   .gnx-genome { margin-bottom: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .gnx-line .hot .pulse { animation: none; } }
+
+/* CoinGecko attribution: legible, next to the data on every tab */
+.disc .cg-by { display: inline-flex; align-items: center; gap: 8px; padding: 8px 2px; font-size: 14px; line-height: 20px; color: #c9c4bb; text-decoration: none; }
+.disc .cg-by img { border-radius: 50%; }
+.disc .cg-by:hover, .disc .cg-by:focus-visible { color: #ffc996; }

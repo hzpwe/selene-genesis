@@ -223,7 +223,7 @@ export default function Living() {
           ))}</ul> : <p>She trades only coins that appear after a genome was chosen. The first result shows up here.</p>}
         </div>
       </div>}
-      <p className="gnx-fine">Paper trading on real CoinGecko candles. Entries fill at the next minute, each side costs 1.5% in fees and slippage, and a stop always counts before a target. Last pass {ago(s.checked)}{s.stale ? '. The worker is late, results may be old' : ''}. <a href="https://github.com/hzpwe/selene-observer" target="_blank" rel="noreferrer">See every pass on GitHub</a></p>
+      <p className="gnx-fine">Paper trading on real candles. <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Powered by CoinGecko API</a>. Entries fill at the next minute, each side costs 1.5% in fees and slippage, and a stop always counts before a target. Last pass {ago(s.checked)}{s.stale ? '. The worker is late, results may be old' : ''}. <a href="https://github.com/hzpwe/selene-observer" target="_blank" rel="noreferrer">See every pass on GitHub</a></p>
     </section>
   );
 }

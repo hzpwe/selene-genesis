@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 export const dynamic = 'force-dynamic';
-// The evolving agent publishes its whole state to a public repository after every pass.
+// The evolving agent publishes its whole state to a public repository.
 const remote = 'https://raw.githubusercontent.com/hzpwe/selene-observer/HEAD/.selene/evolution.json';
 export async function GET() {
   try {
