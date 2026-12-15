@@ -6,7 +6,7 @@ export async function GET(){
   try{
     let data;
     if(process.env.VERCEL || process.env.SELENE_OBSERVER==='github'){
-      const res=await fetch(remote,{signal:AbortSignal.timeout(3800),next:{revalidate:120}});
+      const res=await fetch(remote,{signal:AbortSignal.timeout(3800),cache:'no-store'});
       if(!res.ok)throw Error('Observer unavailable');
       const raw=await res.text();
       if(raw.length>550000)throw Error('Oversized observer state');

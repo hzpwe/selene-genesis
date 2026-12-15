@@ -6,7 +6,7 @@ export async function GET() {
   try {
     let text: string;
     if (process.env.VERCEL || process.env.SELENE_OBSERVER === 'github') {
-      const r = await fetch(remote, { signal: AbortSignal.timeout(5000), next: { revalidate: 60 } });
+      const r = await fetch(remote, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
       if (!r.ok) throw Error('No state yet');
       text = await r.text();
     } else text = await readFile(/*turbopackIgnore: true*/ '.selene/evolution.json', 'utf8');
