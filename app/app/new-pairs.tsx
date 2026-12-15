@@ -8,7 +8,7 @@ import {tradeProfile} from './term';
 import LaunchChart,{clock,price,type Bar} from './launch-chart';
 import './first-hour.css';
 
-type Pair={pool:string;name:string;created:number;venue:string;ticket:string};
+type Pair={mint:string;pool:string;name:string;created:number;venue:string;ticket:string};
 type Feed={source:Pair;watch:Pair[];now:number;bars:Bar[];provider:string;ticket:string};
 type Manual={cash:number;units:number;pair:Pair|null;log:string[];pending:null|{sell:boolean;amount:number;due:number;price:number;settings:ReturnType<typeof tradeProfile>}};
 const initial:Manual={cash:1,units:0,pair:null,log:[],pending:null};
@@ -53,7 +53,9 @@ export default function NewPairs(){
         if(document.hidden)return;
         const live=await request();
         if(stop)return;
-        list(live.watch||[]);
+        const candidates=live.watch||[];
+        const sorted=[...candidates].sort((a,b)=>Number(b.pool===live.source?.pool)-Number(a.pool===live.source?.pool));
+        list(sorted.filter((p,i)=>sorted.findIndex(q=>q.mint===p.mint)===i));
         const at=Date.now();
         const latest=live.source?.pool;
         const cache=new Map<string,Promise<Feed>>();
@@ -75,7 +77,7 @@ export default function NewPairs(){
             if(stop)return;
             setBook((b:any)=>settle(b,held,Date.now()));
           }catch{
-            if(!stop)setBook((b:any)=>({...b,note:'No exit quote · new entries suspended'}));
+            if(!stop)setBook((b:any)=>Date.now()-x.source.created>=3600000&&!x.buy?{...b,order:null,note:'Expired entry · no fill recorded'}:{...b,note:'No exit quote · new entries suspended'});
           }
         }
         if(stop)return;
@@ -86,7 +88,7 @@ export default function NewPairs(){
         report(!pair?'Waiting for eligible SOL pools':!data.bars.length?'Waiting for the first closed minute':'');
         setManual(m=>{
           const p=m.pending;
-          if(!p||m.pair?.pool!==pair?.pool||data.now<p.due*1000)return m;
+          if(!p||!pair||m.pair?.pool!==pair.pool||data.now<p.due*1000)return m;
           const candle=data.bars.find(b=>b.t===p.due);
           const finish=(msg:string)=>({...m,pending:null,pair:m.units?m.pair:null,log:[msg,...m.log].slice(0,20)});
           if(!candle)return data.now>(p.due+120)*1000?finish('Cancelled · missing candle'):m;
