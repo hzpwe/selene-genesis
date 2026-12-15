@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import { EXAM, MISTAKES, ORIGIN, XP, names, progress, toUnit } from '@/relay/evolution/darwin.mjs';
 import { clock, pct, price } from './launch-chart';
 import { SiriWave } from '@/components/ui/siri-wave';
@@ -20,13 +20,14 @@ function Order({ p, sell }: { p: Call; sell?: boolean }) {
     <a href={phantom(p.mint, !!sell)} target="_blank" rel="noreferrer">Open in Phantom</a>
   </div>;
 }
+const Nerve = () => createElement('neuro-field', { zoom: '1.7', 'aria-hidden': 'true' });
 function Real({ s }: { s: EvolutionState }) {
   const p = rank(s), c = s.champion, [taken, set] = useState<Taken | null>(null), [agreed, agree] = useState(false), [size, resize] = useState(0.05);
   useEffect(() => { set(readTaken()); }, []);
   const open = p.level >= 2, active = open && taken ? taken : null, copy = useCopy(active), now = Date.now() / 1000;
   const take = () => { if (!c) return; const t = { id: c.id, genes: c.genes, at: Date.now(), level: p.level }; writeTaken(t); set(t); };
   const save = () => { if (!c) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ agent: 'SELENE', genome: c.id, level: p.level, generation: s.generation, genes: c.genes }, null, 2)], { type: 'application/json' })); a.download = 'selene-' + c.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  if (!open) return <section className="gnx-real">
+  if (!open) return <section className="gnx-real"><Nerve />
     <h2>Real account opens at level 2</h2>
     <p>She trains on paper first. Level 2 takes {p.need} XP, and her last {EXAM} trades together must end in profit after all costs. Then you can take her genome to your own wallet while she keeps learning on paper.</p>
     <ul className="gnx-gates">
@@ -35,13 +36,13 @@ function Real({ s }: { s: EvolutionState }) {
       <li className={p.exam.passed ? 'ok' : ''}><span>Average of those trades</span><b className={p.exam.trades ? tone(p.exam.average) : ''}>{p.exam.trades ? pct(p.exam.average) : 'no trades yet'}</b></li>
     </ul>
   </section>;
-  if (!active) return <section className="gnx-real">
+  if (!active) return <section className="gnx-real"><Nerve />
     <h2>Take her genome to a real account</h2>
     <p>You get the level {p.level} genome as it is now. Selene watches live coins with it and tells you when to buy and when to leave. You approve every order in your own wallet. She never holds your keys or your money.</p>
     <label className="gnx-agree"><input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} /> I understand that most new memecoins lose money and that paper results do not promise real ones.</label>
     <div className="gnx-order"><button className="go" disabled={!agreed} onClick={take}>Take genome {c?.id}</button><button onClick={save}>Download it</button></div>
   </section>;
-  return <section className="gnx-real">
+  return <section className="gnx-real"><Nerve />
     <h2>Real account, genome {active.id}</h2>
     <p>{copy.note || `Watching ${copy.coins} live coins while this tab is open. Trade at most ${size} SOL each time. `}{c && c.id !== active.id && !copy.note ? 'She has evolved since you took this genome.' : ''}</p>
     <label className="gnx-agree">Size per trade <input type="number" min="0.01" max="1" step="0.01" value={size} onChange={(e) => resize(Math.min(1, Math.max(0.01, +e.target.value || 0.01)))} /> SOL</label>

@@ -10,6 +10,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" href="/eclipse.svg" />
         <script src="/appearance.js" />
         <script defer src="/filament.js" />
+        <script defer src="/neuro.js" />
         <link rel="stylesheet" href="/finish.css" />
         <link rel="stylesheet" href="/selene.css" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

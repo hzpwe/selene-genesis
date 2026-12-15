@@ -345,3 +345,17 @@ html:root .dash.pro{--ax-card2:#101010;--ax-green:var(--accent);--m:#aaa69f;--ax
 .observer-summary div{display:flex;justify-content:space-between;border-top:1px solid #ffffff1a;padding:10px 0}
 .observer-summary p{margin:12px 0;color:var(--sub)}
 .observer-summary a{color:var(--light)}
+
+/* Closing scene: nerve light under the cursor */
+.mind-end{position:relative;z-index:2;isolation:isolate;min-height:100svh;display:grid;align-items:end;overflow:hidden;background:#000}
+.mind-end neuro-field{position:absolute;inset:0;z-index:-1;-webkit-mask-image:linear-gradient(#0000,#000 26%);mask-image:linear-gradient(#0000,#000 26%)}
+.mind-end::after{content:'';position:absolute;inset:auto 0 0;height:62%;z-index:-1;background:linear-gradient(#0000,#000c 70%,#000)}
+.mind-end>div{padding:0 max(5.5vw,20px) clamp(52px,9vh,110px);max-width:1100px}
+.mind-end h2{font:500 clamp(42px,7.2vw,124px)/.96 var(--body-face);letter-spacing:-.065em;color:#fff;margin:0 0 22px;text-wrap:balance}
+.mind-end p{font:400 clamp(16px,1.25vw,21px)/1.5 var(--body-face);color:#ded8d0;margin:0 0 28px;max-width:44ch}
+.mind-end a{display:inline-block;font:500 16px var(--body-face);color:#140b03;background:#fff;border-radius:40px;padding:15px 26px;text-decoration:none}
+.mind-end a:hover{background:var(--soft)}
+.mind-end a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+/* A dimmer piece of the same nerve behind the hand-off to a real account */
+.gnx-real{position:relative;isolation:isolate;overflow:hidden}
+.gnx-real neuro-field{position:absolute;inset:0;z-index:-1;opacity:.34;-webkit-mask-image:linear-gradient(200deg,#000,#0000 62%);mask-image:linear-gradient(200deg,#000,#0000 62%)}
